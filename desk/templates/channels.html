@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Channel preview</title>
+<script src="/static/theme.js"></script>{% for sheet in ['desk','pulse','theme','channels'] %}<link rel="stylesheet" href="/static/{{sheet}}.css">{% endfor %}
+<style>
+body{padding:0 0 8vh}
+header .appearance{margin-left:0}header b{margin-left:auto}
+header a{text-decoration:none;color:var(--ink)}
+header a:last-child{font-size:14px}
+#walk{margin:36px auto;width:min(92%,1130px)}
+.duo{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:32px;align-items:start}
+#peek{position:sticky;top:100px;overflow:hidden;border-radius:26px;background:#151622;color:#fff9f2;padding:28px}
+#peek:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#241b29d9 0%,#361e2966 48%,#131420 96%),url(/static/ridge.jpg) center/cover;z-index:-1}
+#peek{isolation:isolate}
+#peek h2{font-size:clamp(34px,4vw,60px);letter-spacing:-.072em;line-height:1.04;margin:9px 0 20px}
+#peek em{font:italic 1.1em/.95 Georgia,serif;color:#ffc38f}
+#peek small{color:#ffd6b4}
+#peek video{display:block;width:100%;height:min(41vh,420px);border-radius:14px;object-fit:contain;box-shadow:0 7px 28px #1d101a40;background:#090910b0}
+#peek p{color:white;margin:18px 0 8px}
+#peek a{color:#ffc08a;font-size:14px}
+#composer,#reviewer{background:var(--white);padding:26px;border:1px solid var(--line);border-radius:24px;min-width:0}
+#walk h1{margin:0 0 5px}
+#walk p{line-height:1.5;margin-top:5px}
+#composer h3{margin-top:20px}
+#composer .chips{grid-template-columns:repeat(3,1fr)}
+#composer .chips label{font-size:13px}
+#walk #capRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#capRow button{border:1px solid #ffffff50;color:white;border-radius:30px;background:#33313e9c;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+#capRow button[aria-pressed=true]{background:#ffbd92;color:#281a1a}
+#caption{white-space:pre-wrap;overflow-wrap:anywhere}
+#walk .primary{background:#ff985a;color:#221b21;border-radius:16px}
+#walk .result{display:grid;gap:6px}
+#walk .result strong{display:flex;align-items:center;gap:8px}
+#walk .result p{white-space:pre-wrap;margin:0}
+#walk .result i{font-style:normal;color:var(--green);font-weight:650;font-size:14px}
+#walk .result small{color:var(--sub)}
+#hint{color:var(--red);font-size:15px}
+#walk .cap>label{font-weight:750}
+#walk button,#walk select{min-height:44px}
+#walk .cap>label svg,.result svg{width:24px;height:24px}
+#walk .cap>label svg{color:var(--rust)}
+#walk #edit{margin-top:20px}
+#when{margin-top:12px;font-weight:600;color:var(--rust)}
+@media(max-width:850px){.duo{grid-template-columns:100%;gap:12px}#walk{margin:15px auto}#peek{position:relative;top:auto;padding:20px;border-radius:20px}#peek h2{margin:8px 0}#peek video{position:absolute;top:15px;right:15px;width:78px;height:138px}#peek>div:first-child{min-height:136px;width:calc(100% - 80px)}#peek #capRow{display:none}#peek #caption{font-size:14px;margin:8px 0 2px}#composer,#reviewer{padding:16px}#composer .chips label{font-size:12px}#composer h1{font-size:24px}#walk .chips{gap:6px}}
+
+#enlarge{display:none}
+#watch{padding:0;background:#10101a;border:none;border-radius:18px;max-height:93dvh;width:min(90vw,420px);overflow:hidden}
+#watch::backdrop{background:#0b0a12df}
+#watch video{width:100%;height:80dvh;object-fit:contain;display:block}
+#watch button{display:block;margin:auto;color:white;background:none}
+@media(max-width:850px){ #enlarge{display:block;position:absolute;top:15px;right:15px;width:78px;height:138px;border-radius:14px;border:0;background:#0b0a1240;color:white;font-size:20px;text-shadow:0 1px 5px #000}}
+@media(max-width:360px){ #peek h2{font-size:28px}.youtubeFields{grid-template-columns:1fr}}
+</style></head><body><header><a class="brand" href="/"><strong>‹ QFold</strong></a><b>Dry run</b>{{appearance()}}</header>
+<div id="walk"><div class="duo">
+<div id="peek">
+<div><small>QFold · Sample MP4</small><h2>One clip.<em>Eight channels.</em></h2></div>
+<video muted playsinline controls poster="/static/tour.jpg" src="/static/tour.mp4" preload="metadata"></video>
+<button type="button" id="enlarge" aria-label="Play sample full size">▶</button>
+<p id="caption"></p><div id="capRow"></div>
+</div>
+<form id="composer" method="dialog">
+<h1>Try a post</h1><p>Use this 34-second clip to test a schedule. Nothing leaves your browser.</p>
+{% include 'destinations.html' %}
+<label>Publish in Lagos <span class="zone">WAT · UTC+1</span><input required type="datetime-local" id="time"></label>
+<button class="primary">Save sample draft →</button><p id="hint" role="alert"></p>
+</form>
+<div id="reviewer" hidden><h1>Review draft</h1><div id="when"></div><p id="notice">Check the captions and privacy before confirming. This preview fast-forwards the clock.</p><div id="dest"></div><button id="edit">Edit draft</button><button class="primary" id="run">Confirm simulation</button><a id="resetSample" href="/channels/" hidden>Try another post →</a></div>
+</div></div>
+<dialog id="watch"><video controls playsinline muted preload="none"></video><button type="button">Close video ×</button></dialog>
+<script>
+const $=id=>document.getElementById(id),form=$('composer'),field=k=>form.elements.namedItem(k),text=k=>field(k).value.trim()
+const inputs=[...form.querySelectorAll('[name=to]')],names={{names|tojson}}
+const watch=$('watch'), big=watch.querySelector('video'),small=document.querySelector('#peek video')
+$('enlarge').onclick=()=>{small.pause();big.src=small.src;watch.showModal();big.play().catch(()=>{})}
+watch.querySelector('button').onclick=()=>watch.close()
+watch.onclose=()=>big.pause()
+let current='yt'
+const caps={yt:'A first look at the QFold workspace.',fb:'Watch a draft become a scheduled post.',li:'Our new publishing workflow starts with one short clip. Here’s how we plan a release across channels.',pin:'A quick tour of our visual planner.',tg:'The new QFold walkthrough is ready. Take a look!'}
+const max={yt:5000,fb:2200,li:3000,pin:500,sub:40000,med:40000,red:40000,tg:1024}
+const selected=()=>inputs.filter(x=>x.checked).map(x=>x.value)
+for(const check of inputs){
+ const key=check.value
+ check.checked=key==='yt'||key==='fb'
+ field(key).value=caps[key]||'A behind-the-scenes look at our publishing workflow.'
+ check.onchange=()=>{if(check.checked)current=key;render()}
+ field(key).onfocus=()=>{current=key;render()}
+}
+field('yt_title').value='Inside QFold'
+field('yt_audience').value='no'
+field('pin_title').value='The QFold workflow'
+field('pin_board').value='123456789'
+$('time').value=new Date(Date.now()+7200000).toISOString().slice(0,16)
+function render(){
+ const channels=selected()
+ if(!channels.includes(current))current=channels[0]
+ $('count').textContent=channels.length+' selected'
+ $('capRow').replaceChildren()
+ for(const x of inputs){
+  const k=x.value
+  $(k).hidden=!x.checked
+  if(!x.checked)continue
+  const len=k==='yt'?new TextEncoder().encode(text(k)).length:[...text(k)].length
+  $(k).querySelector('output').textContent=len+' / '+max[k]
+  let b=document.createElement('button');b.textContent=names[k];b.setAttribute('aria-pressed',String(k===current))
+  b.onclick=()=>{current=k;render()}
+  $('capRow').append(b)
+ }
+ $('caption').textContent=current?names[current]+' · '+text(current):'Choose a destination'
+}
+function add(parent,tag,copy){const el=document.createElement(tag);el.textContent=copy;parent.append(el);return el}
+form.oninput=render
+render()
+form.onsubmit=e=>{
+ e.preventDefault()
+ const channels=selected()
+ function error(s){$('hint').textContent=s}
+ if(!channels.length)return error('Choose a channel.')
+ if(channels.includes('yt')&&(!text('yt_title')||!text('yt_audience')||/[<>]/.test(text('yt')+text('yt_title'))))return error('Check the YouTube title, description and audience.')
+ if(channels.includes('pin')&&(!text('pin_title')||!/^\d{1,30}$/.test(text('pin_board'))||text('pin_link')&&!/^https:\/\/[^\s/]+\//.test(text('pin_link'))))return error('Check the Pin title, numeric board ID and link.')
+ if(channels.some(k=>['sub','med','red'].includes(k)&&!text(k)))return error('Write a draft for each manual handoff.')
+ if(channels.includes('li')&&!text('li'))return error('Write a LinkedIn caption.')
+ if(Date.parse($('time').value+':00+01:00')<=Date.now())return error('Choose a future Lagos time.')
+ for(const k of channels)if((k==='yt'?new TextEncoder().encode(text(k)).length:[...text(k)].length)>max[k])return error('Shorten the '+names[k]+' caption.')
+ $('dest').replaceChildren()
+ const summaries={yt:text('yt_title')+' · '+text('yt_visibility')+' · '+(text('yt_audience')==='yes'?'For kids':'General audience'),fb:'Facebook Page · Public Reel',li:'Personal profile · Public',pin:text('pin_title')+' · Board '+text('pin_board')+' '+text('pin_link'),tg:'Telegram channel'}
+ for(const k of channels){
+  const row=add($('dest'),'div','');row.className='result'
+  const strong=add(row,'strong',names[k]);strong.prepend($(k).querySelector('svg').cloneNode(true))
+  row.dataset.manual=String(!summaries[k]);add(row,'small',summaries[k]||'Manual · Copy your draft and post it yourself'); add(row,'p',text(k)); add(row,'i','Draft')
+ }
+ $('when').textContent=$('time').value.replace('T',' · ')+' WAT · Africa/Lagos'
+ $('reviewer').hidden=false;form.hidden=true;window.scrollTo(0,0)
+}
+$('edit').onclick=()=>{form.hidden=false;$('reviewer').hidden=true;window.scrollTo(0,0)}
+$('run').onclick=()=>{
+ $('run').hidden=$('edit').hidden=true
+ $('reviewer').querySelector('h1').textContent='Sample queue'
+ window.scrollTo(0,0)
+ const rows=[...$('dest').querySelectorAll('i')]
+ for(const [i,row] of rows.entries()){
+  row.textContent='Scheduled · Dry run'
+  if(row.parentNode.dataset.manual==='true'){
+   setTimeout(()=>{row.textContent='Ready for manual posting';const b=add(row.parentNode,'button','Copy sample text'); b.onclick=async()=>{try{await navigator.clipboard.writeText(row.previousSibling.textContent);b.textContent='Copied'}catch{b.textContent='Select text to copy'}}},800+i*160)
+   continue
+  }
+  setTimeout(()=>row.textContent='Processing…',800+i*160)
+  setTimeout(()=>row.textContent='Simulated delivery ✓',1800+i*260)
+ }
+ setTimeout(()=>{$('notice').textContent='Simulation finished. No posts were sent.';$('resetSample').hidden=false},1900+rows.length*260)
+}
+</script></body></html>

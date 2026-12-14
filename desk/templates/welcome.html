@@ -1,0 +1,211 @@
+{% macro qlogo() %}<svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path fill="#ff6527" d="M2 16 15 3h15L17 16l13 13H15Z"/><path fill="#ffab70" d="M2 16h15l13 13H15Z"/></svg>QFold{% endmacro %}
+{% macro entry() %}{% if standalone %}<button class="qsolid" data-lab="0">Open demo {{mark('arrow')}}</button>{% elif login %}<a href="#signin" class="qsolid signin">Owner sign in {{mark('arrow')}}</a>{% else %}<a href="#overview" class="qsolid">Open workspace {{mark('arrow')}}</a>{% endif %}{% endmacro %}
+{% macro buddy(name) %}<span aria-hidden="true" class="mascot {{name}}"><i class="halo"></i><i class="orb"></i><i class="face"><b></b><b></b></i></span>{% endmacro %}
+<div id="welcome" role="main" aria-label="Discover QFold">
+ <div class="qbar">
+  <button class="qbrand" data-jump="qtop">{{qlogo()}}</button>
+  <div id="qlinks">
+   {% for to,title in [('flow','How it works'),('transfer','TikTok'),('routes','12 channels'),('agent','Agents'),('crew','Inbox'),('faq','FAQ')] %}
+   <button data-jump="{{to}}">{{title}}</button>{% endfor %}
+  </div>
+  {{appearance()}}{{entry()}}
+  <button class="qmenu" aria-label="Menu" aria-expanded="false" aria-controls="qlinks"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8H21M3 16H21"/></svg></button>
+ </div>
+ <div class="qopen" id="q-qtop">
+  <div class="qhero">
+   <div class="qlead">
+    <span class="qsig">Social scheduling for creators</span>
+    <h1>One video.<br><em>Three channels.</em></h1>
+    <p>Schedule Instagram and Threads from one upload. Set a TikTok reminder with the clip and caption ready to go.</p>
+    <div class="qactions">
+     <button data-jump="sample" class="qsolid">Try this post {{mark('arrow')}}</button>
+     <button data-workflow class="qglass">{{mark('play')}} Watch sample <span class="qlength"></span></button>
+    </div>
+   </div>
+   <div class="qstage">
+    <div class="qphone">
+     <video id="qfeature" src="/static/latte.mp4" poster="/static/pour.webp" preload="none" muted playsinline aria-label="Nine-second synthetic media fixture"></video>
+     <div class="qstoryline"><i></i></div>
+     <div class="qidentity"><img src="/static/creator.webp" alt="">ade.makes</div>
+     <button type="button" id="qplay" aria-label="Play sample">{{mark('play')}}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
+     <div class="qcaptionwrap"><p id="qfirst"></p></div>
+    </div>
+    <div class="qstamp">{{mark('queue')}} <div><b>Friday · <span id="qhour">8:00 PM</span></b><small>Lagos, Nigeria</small></div></div>
+    <div class="qfloat">
+     <div role="group" aria-label="Preview a channel">
+      {% for ch,channel in [('ig','Instagram'),('threads','Threads'),('tt','TikTok')] %}<button class="qch{{loop.index0}}" data-hero="{{loop.index0}}" aria-label="{{channel}} preview" aria-pressed="{{'true' if loop.first else 'false'}}">{{mark(ch)}}</button>{% endfor %}
+     </div>
+     <span aria-live="polite" id="qposttype">Instagram Reel</span>
+    </div>
+   </div>
+  </div>
+  <div class="qglassframe" id="q-sample">
+   <div class="qtake"><div><span class="qeyebrow">Your turn</span><h2>Plan Friday’s <em>post.</em></h2></div>
+   <p>Give each channel its own caption, pick a time in Lagos and try a delivery. This demo can’t publish.</p></div>
+   <div class="qwindow">
+    <div class="qtoolbar"><strong class="qbrand">{{qlogo()}}</strong>
+     <div class="qtabs">{% for n,ic in [('Compose','composer'),('Planner','queue'),('Results','overview')] %}<button data-stage="{{loop.index0}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{mark(ic)}} {{n}}</button>{% endfor %}</div>
+     <small class="qsample">Interactive demo</small>
+    </div>
+    <div class="qcolumns">
+     <div class="qforms">
+      <div class="qstep">
+       <div class="qfile"><img src="/static/pour.webp" alt=""><div><b>coconut-latte.mp4</b><small>9 seconds · Vertical video</small></div><button id="qwatch" aria-label="Watch sample recipe">{{mark("play")}}</button></div>
+       <div class="qplatforms"><button data-feed="0" aria-pressed="true">{{mark('ig')}} Instagram</button><button data-feed="1" aria-pressed="false">{{mark('threads')}} Threads</button><button data-feed="2">{{mark('tt')}} TikTok</button></div>
+       <label class="qmeta" for="qcopy"><span id="qlabel">Instagram caption</span><span id="qcount"></span></label>
+       <textarea id="qcopy" rows="3" aria-describedby="qcount" spellcheck="false">Freeze leftover coffee overnight. Add coconut milk for an iced latte that never tastes watery.</textarea>
+       <div class="qrow"><label for="qtime">Friday · Lagos time</label><input id="qtime" type="time" value="20:00" required></div>
+       <button class="qsolid" id="qsave">Save draft {{mark('arrow')}}</button>
+      </div>
+      <div class="qstep" hidden>
+       <h3>Friday’s queue</h3><p class="qhint" id="qreview"></p>
+       {% for k,n in [('ig','Instagram'),('threads','Threads'),('tt','TikTok · Manual')] %}<button class="qitem" data-peek="{{loop.index0}}">{{mark(k)}} {{n}}<small data-clock></small>{{mark('chev')}}</button>{% endfor %}
+       <div class="qactions"><button id="qedit">Edit draft</button><button class="qsolid" id="qconfirm">Confirm schedule</button></div>
+      </div>
+      <div class="qstep" hidden>
+       <h3>Delivery results</h3>
+       <p class="qhint">Sample results for Friday. Only TikTok needs you to finish the post.</p>
+       <div class="qitem">{{mark('ig')}} Instagram <small>Published</small></div>
+       <div class="qitem">{{mark('threads')}} Threads <small id="qresult">Published</small></div>
+       <button class="qitem" id="qhandoff">{{mark('tt')}} TikTok <small>Open handoff</small>{{mark('chev')}}</button>
+       <div class="qactions"><button id="qerror">Simulate expiry</button><button id="qreset">Start again</button></div>
+      </div>
+      <div class="qnotice" role="status">Sample content only. Nothing will be sent.</div>
+     </div>
+     <div class="qpreview">
+      <div class="qpost">
+       <div class="qhandle"><img alt="" src="/static/creator.webp"><strong>ade.makes</strong><span data-preview="0">{{mark('ig')}}</span><span data-preview="1" hidden>{{mark('threads')}}</span><span data-preview="2" hidden>{{mark('tt')}}</span></div>
+       <img src="/static/pour.webp" alt="Sample creator pouring a coconut iced latte">
+       <p id="qcaption"></p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div id="q-transfer" class="qtransfer">
+  <div class="qwrap qsplit">
+   <div>
+    <span class="qeyebrow">TikTok · Manual handoff</span>
+    <h2>What happens<br><em>at post time?</em></h2>
+    <p>QFold handles Instagram and Threads on the server. For TikTok, your video and caption wait in Planner. A connected agent can check for due reminders.</p>
+    <p>Save the clip, paste your caption in TikTok and choose who can see it. Come back to confirm once it’s live.</p>
+    <button data-workflow class="qsolid">{{mark('play')}} See the dry-run steps</button>
+   </div>
+   <div class="qpacket">
+    <div class="qrow"><strong>{{mark('tt')}} TikTok</strong><span>Example · Friday <b id="qhandofftime">8:00 PM</b> WAT</span></div>
+    <h3>Ready to post in TikTok</h3>
+    <div class="qdownload"><img src="/static/pour.webp" alt=""><p id="qmanual"></p></div>
+    <div class="qactions"><button id="qgrab">{{mark('composer')}} Copy caption</button><a download="coconut-latte.mp4" href="/static/latte.mp4">{{mark('arrow')}} Save MP4</a></div>
+    <small id="qcopyinfo" role="status">Practice with the sample file. This page can’t post to TikTok.</small>
+   </div>
+  </div>
+ </div>
+ <div class="qcream">
+  <div class="qwrap qflow" id="q-flow">
+   <div class="qsectiontitle">
+    <div><span class="qeyebrow">How it works</span><h2>From camera roll<br><em>to calendar.</em></h2></div>
+    <button class="qsolid" data-guided>{{mark('play')}} Play guided tour</button>
+   </div>
+   <div class="qshowcase">
+    <div class="qlist">
+    {% for label,slug,body in [
+     ('Connect your accounts','connect','Link an Instagram professional profile and authorize Threads separately. QFold shows which connections need attention.'),
+     ('Bring in a photo or video','compose','Choose a file from your phone or computer. Select the channels you want, then check their format requirements.'),
+     ('Give each post its own voice','captions','Copy one caption into the empty fields. Keep the recipe on Instagram and turn it into a question on Threads. Existing captions stay intact.'),
+     ('Check the preview','check','Read each caption beside the media before you commit. Fix a length or format issue before it enters the queue.'),
+     ('Save, review and schedule','plan','Pick a time for tomorrow in Lagos with one tap, or choose any future date and time. Save a draft, then confirm it in Planner.'),
+     ('Track each delivery','deliver','Watch destinations separately. Open the post link when available, reconnect an expired account or review an uncertain result before trying again.')
+    ] %}
+    <button data-clip="{{slug}}" aria-expanded="{{'true' if loop.first else 'false'}}"><span>0{{loop.index}}</span><b>{{label}}</b>{{mark('chev')}}<small>{{body}}</small></button>
+    {% endfor %}
+    </div>
+    <div class="qplayer"><video muted playsinline controls preload="none" aria-label="Account connection demonstration" poster="/static/connect-poster.jpg" src="/static/connect.mp4"></video><div class="qrow"><span>Workspace demo</span><button id="qnext">Next step {{mark('arrow')}}</button></div></div>
+   </div>
+  </div>
+  <div class="qwrap qroutes" id="q-routes">
+   <span class="qeyebrow">Channel guide</span>
+   <h2>What goes <em>where?</em></h2>
+   <p>Explore 12 destinations. Direct posting needs an approved connection. Manual means you finish in the destination app.</p>
+   {% set destinations=[
+    ('ig','Instagram','Direct','Photo or Reel','Connect a professional Instagram account. Use a JPEG for a photo, or an MP4 for a Reel.','QFold waits for media processing before publishing. The result belongs to this profile only.'),
+    ('threads','Threads','Direct','Text, photo or video','Connect your Threads profile. The composer checks up to 500 UTF-8 bytes and five links.','Schedule a text-only post or attach a single file. Threads gets its own caption and delivery record.'),
+    ('yt','YouTube','Direct','Video upload','Authorize the channel and add a title, description, visibility and audience setting.','QFold sends an MP4. Google project restrictions can limit uploads to private visibility.'),
+    ('fb','Facebook','Direct','Page post or Reel','Connect a Facebook Page you manage. Choose text, a photo or a vertical 9:16 Reel.','Videos must be 3–90 seconds in QFold. Delivery targets the Page, not a personal profile.'),
+    ('li','LinkedIn','Direct','Personal profile','Authorize your profile and write the post. Include text even when attaching an image or video.','QFold publishes publicly to the connected personal profile.'),
+    ('pin','Pinterest','Direct','Image or video Pin','Choose a board, add a title and attach media. Add a destination link if you want one.','The worker prepares the media, then creates the Pin on the selected board.'),
+    ('tg','Telegram','Direct','Channel update','Connect a bot with posting access in your channel. Use text or a supported photo or video.','The message goes to that channel. QFold limits video files to 50 MB.'),
+    ('tt','TikTok','Manual','Video handoff','Attach an MP4 and schedule a reminder. At the due time, copy the caption and download the clip.','Finish in TikTok. You can also use TikTok’s own scheduler where available. Confirm in QFold only after it goes live.'),
+    ('sub','Substack','Manual','Prepare a note','Save your text and choose when to get it ready.','Copy the text to Substack, publish there and record the link in QFold.'),
+    ('med','Medium','Manual','Prepare a story','Prepare the article text and choose a handoff time.','Finish formatting in Medium. Publish there before marking it complete in QFold.'),
+    ('red','Reddit','Manual','Community post','Prepare the post and check the destination community’s rules.','Copy the draft into Reddit and publish it yourself. Add the link to your history.'),
+    ('x','X','Off by default','Text only','Posting requires user authorization, separate configuration and approval for metered API costs.','An owner can enable text posts. Agent scheduling excludes X.')
+   ] %}
+   <div class="qroutebox">
+    <div class="qlogos">{% for icon,name,mode,headline,setup,action in destinations %}<button data-network="{{icon}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{mark(icon)}} {{name}}</button>{% endfor %}</div>
+    <div class="qdescriptions" aria-live="polite">{% for icon,name,mode,headline,setup,action in destinations %}
+     <div data-guide="{{icon}}" {{'hidden' if not loop.first}}>
+      <div class="qrow"><strong>{{mark(icon)}} {{name}}</strong><span class="qtag">{{mode}}</span></div>
+      <h3>{{headline}}</h3><p>{{setup}}</p><p>{{action}}</p>
+      {% if icon=='tt' %}<button data-jump="transfer">Get the sample MP4 {{mark('arrow')}}</button><button data-lab="9">Practice reminder {{mark('arrow')}}</button>{% endif %}
+      {% if icon in ['ig','threads'] %}<button data-lab="0">Try connecting {{mark('arrow')}}</button>{% endif %}
+     </div>
+    {% endfor %}</div>
+   </div>
+  </div>
+ </div>
+ <div class="qagent" id="q-agent">
+  <div class="qwrap qsplit">
+   <div><span class="qeyebrow">Agent access · MCP</span>
+    <h2>Ask your agent.<br><em>Keep control.</em></h2>
+    <p>Connect an MCP-compatible assistant using a 30-day key. Give it reminder access, or let it schedule saved Instagram and Threads drafts and TikTok handoffs. Revoke access whenever you need to.</p>
+    <div class="qrequests">{% for txt in ['Schedule a draft','Check delivery','TikTok reminder'] %}<button data-ask="{{loop.index0}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{txt}}</button>{% endfor %}</div>
+    <button class="qtextlink" data-lab="7">Try agent setup {{mark('arrow')}}</button>
+   </div>
+   <div class="qchat"><div class="qchatbar">{{mark('agent')}} Connected agent <small>Simulation</small></div>
+    <div id="qdialogue" aria-live="polite"><div class="qbubble"></div><div class="qanswer"></div><div class="qreceipt">{{qlogo()}}<span></span></div></div>
+    <div class="qchatfoot"></div>
+   </div>
+  </div>
+ </div>
+ <div class="qcream">
+  <div class="qwrap qsplit qinbox" id="q-crew">
+   <div class="qbuddies">
+    <div class="qheads">{% for bot in ['Pip','Orbit','Bloom'] %}<button data-buddy="{{bot}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{buddy(bot)}}<strong>{{bot}}</strong></button>{% endfor %}</div>
+    <div class="qalert" aria-live="polite"><strong></strong><p></p></div>
+   </div>
+   <div><span class="qeyebrow">Inbox &amp; alerts</span>
+    <h2>Stay in <em>the loop.</em></h2>
+    <p>Track recent comments on QFold posts from Instagram and Threads with comment permissions. Write a reply, reuse your own saved phrases and review before sending.</p>
+    <p>Pick an alert companion to preview a notification. Change who handles each event in Inbox or turn alerts off.</p>
+    {% if standalone %}<a class="qsolid" href="#inbox/alerts">Try the inbox {{mark('arrow')}}</a>{% elif login %}<a class="qsolid signin" href="#signin">Owner sign in {{mark('arrow')}}</a>{% else %}<a class="qsolid" href="#inbox/alerts">Open inbox {{mark('arrow')}}</a>{% endif %}
+   </div>
+  </div>
+  <div class="qwrap qsplit qdevice">
+   <div><span class="qeyebrow">Phone &amp; desktop</span><h2>Pick up <em>anywhere.</em></h2>
+    <p>Save a draft on your laptop. Open the same private address on your phone to finish it. Choose a walkthrough to see how the workspace fits your screen.</p>
+    <div class="qactions"><button data-reel>{{mark('play')}} Creator film · 1 min</button><button data-screen="wide">{{mark('play')}} Windows &amp; macOS</button><button data-screen="tour">{{mark('play')}} Android &amp; iPhone</button></div></div>
+   <div class="qscreens"><button data-screen="wide" aria-label="Watch desktop demo"><img loading="lazy" src="/static/wide.jpg" alt="Desktop workspace">{{mark('play')}}</button><button data-screen="tour" aria-label="Watch mobile demo"><img loading="lazy" src="/static/tour.jpg" alt="Phone workspace">{{mark('play')}}</button></div>
+  </div>
+  <div class="qwrap qfaq" id="q-faq">
+   <div><span class="qeyebrow">FAQ</span><h2>Before you<br><em>schedule.</em></h2></div>
+   <div>{% for question,answer in [
+    ('Does my laptop need to stay on?','No. After confirmation, the worker on your always-on server checks the queue and handles supported destinations. Your phone and laptop can be offline. The server and its internet connection need to stay up.'),
+    ('Which time zone does QFold use?','The composer and planner show Africa/Lagos time, UTC+1. QFold stores the exact instant in UTC, so travel and device settings don’t shift your queue.'),
+    ('Can my agent publish directly to TikTok?','No. This private workspace prepares a TikTok handoff. A configured external agent can check for due reminders and notify you. Copy the caption and video into TikTok to finish.'),
+    ('Why do some schedulers post directly to TikTok?', 'TikTok can approve public apps for Direct Post. This private workspace doesn’t qualify under its current rules. If TikTok offers scheduling on your account, you can upload the clip to TikTok and set a time there.'),
+    ('What happens if only one post fails?','Each destination has its own result. If a connection expires, reconnect that profile. If delivery is uncertain, check the platform before trying again. The successful post stays untouched.'),
+    ('Who can see my uploads?','This is a private, single-owner workspace. Media stays on your server. When a platform needs to fetch a file, QFold gives it a temporary link limited to that file.'),
+    ('Will this demo post anything?','No. The example runs in this page. It never connects to a social account. The private workspace also starts in dry-run mode. Live publishing has not been verified.')
+   ] %}<details><summary>{{question}}{{mark('chev')}}</summary><p>{{answer}}</p></details>{% endfor %}</div>
+  </div>
+ </div>
+ <div class="qending">
+ <div class="qclose"><h2>Your evening <em>is yours.</em></h2><div class="qactions">{{entry()}}<button class="qglass" data-jump="qtop">Back to top ↑</button></div></div>
+ <div class="qfoot"><strong class="qbrand">{{qlogo()}}</strong><div>{% for dest,lab in [('sample','Demo'),('flow','Workflow'),('routes','12 channels'),('agent','Agents'),('crew','Inbox'),('faq','FAQ')] %}<button data-jump="{{dest}}">{{lab}}</button>{% endfor %}</div><small>Private workspace</small></div>
+ </div>
+</div>
+<dialog id="qcinema" aria-label="QFold synthetic demo"><div><strong>Sample publishing day</strong><button aria-label="Close film">×</button></div><video preload="none" controls playsinline poster="/static/creator.webp" src="/static/day.mp4"></video></dialog>
+
+<dialog id="qrecord" aria-label="QFold mobile demo"><div><strong>Mobile demo · Dry run</strong><button aria-label="Close demo">×</button></div><video controls playsinline preload="none" src="/static/workflow.mp4"></video><p aria-live="polite"></p></dialog>

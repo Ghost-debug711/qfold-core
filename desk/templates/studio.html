@@ -1,0 +1,56 @@
+<section id="inbox" data-demo="{{1 if standalone else 0}}" data-csrf="{{'' if standalone else session.csrf}}">
+ <div class="studioHeading">
+  <div><small>{{'Interactive preview · Sample data' if standalone else 'Private workspace'}}</small><h1>Inbox</h1></div>
+  <div class="studioTabs" aria-label="Inbox sections">
+   <button data-panel="talk">Comments</button><button data-panel="alerts">Alerts</button><button data-panel="style">Personalize</button>
+  </div>
+ </div>
+ <div class="studioPanel" id="style" hidden>
+  <div class="buddyArt">
+   <div><small>QFold companions</small><h2>Meet the crew.</h2><p>Choose who brings you updates.</p><button data-panel="alerts">Assign alerts {{mark('arrow')}}</button></div>
+   <div id="crew"></div>
+  </div>
+  <div class="studioGrid">
+   <div class="box"><h2>Workspace color</h2><p>Pick an accent for buttons, selections and charts.</p><div id="swatches"></div>
+    <div class="setting"><strong>Appearance</strong>{{appearance()}}</div>
+   </div>
+   <div class="box"><h2>Your view</h2><p>Choose how much to see while you work.</p>
+    <div id="layouts"></div>
+    <div class="setting"><strong>Animate controls</strong><button id="motion" role="switch" aria-checked="true" aria-label="Animate workspace controls"><i></i></button></div>
+   </div>
+  </div>
+ </div>
+ <div class="studioPanel studioGrid" id="alerts" hidden>
+  <div class="box"><h2>Your notification team</h2><p>Pick a companion for each in-app alert. Choose Off to mute it.</p>
+   <div id="routing"></div>
+   <small>{% if tg_alerts %}Telegram forwarding enabled. Unmuted events also go to your configured private chat.{% else %}In-app alerts only. Private Telegram forwarding is off.{% endif %} MCP reminders run separately.</small>
+  </div>
+  <div class="box"><div class="setting"><h2>Recent alerts</h2><button id="testNotice">Test alert</button></div>
+   <div id="feed"></div>
+  </div>
+ </div>
+ <div class="studioPanel" id="talk" hidden>
+  <div id="syncLine"><small id="syncStatus"></small><button id="examples">Load examples</button></div>
+  <div class="inGrid">
+   <div class="box threadList"><div class="setting"><h2>Conversations</h2><select aria-label="Filter comments" id="inFilter"><option value="all">All</option><option value="open">Open</option><option value="done">Done</option></select></div>
+    <div id="threadsList"></div>
+   </div>
+   <div class="box threadView" id="detail">
+    <div class="setting"><button id="backList">← All</button><strong id="threadPlatform"></strong><button id="resolve"></button></div>
+    <div id="topic"></div>
+    <div id="timeline"></div>
+    <div id="editor"><label for="answer" id="targetWho">Your reply</label>
+     <div class="phrases"></div>
+     <textarea rows="3" id="answer" placeholder="Write in your own words…" maxlength="500"></textarea>
+     <div class="setting"><button id="savePhrase">+ Save phrase</button><small id="remaining"></small></div>
+     <div class="setting"><button id="dictate">Dictate</button><button id="sendAnswer">Review reply {{mark('arrow')}}</button></div>
+     <small id="voiceHint" hidden>Use the microphone on your keyboard to dictate, or use your computer’s dictation shortcut. Check the text before sending. QFold receives text only.</small>
+    </div>
+    <p id="receipt"></p>
+   </div>
+  </div>
+ </div>
+ <p id="studioStatus" role="status"></p>
+ <dialog id="reviewReply"><h2 id="reviewTitle"></h2><p id="finalText"></p><p id="destination"></p><div class="setting"><button id="revise">Edit</button><button id="confirmed"></button></div></dialog>
+</section>
+<div id="toast" role="status" hidden></div>

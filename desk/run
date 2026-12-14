@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+set -a
+. ./.env
+set +a
+case "${1:-web}" in
+web) exec .venv/bin/python -m gunicorn --bind 127.0.0.1:8000 --threads 4 --timeout 210 app:app;;
+worker) exec .venv/bin/python worker.py;;
+*) exit 2;;
+esac

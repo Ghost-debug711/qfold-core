@@ -1,0 +1,25 @@
+<h3>Channels <span id="count"></span></h3>
+<div class="chips">{% for p,name in names.items() %}<label title="{{name}}"><input type="checkbox" name="to" value="{{p}}" {{'checked' if (edit and p in edit.caps) or (not edit and p in ['ig','threads'])}} {{'disabled' if p=='x' and not configured(p)}}>{{mark(p)}}{{name}}{% if p in ['sub','med','red','tt'] %}<small>Manual</small>{% endif %}</label>{% endfor %}</div>
+{% set opt=edit.options if edit else {} %}
+{% for p,name in names.items() %}
+<div class="cap" id="{{p}}">
+ <output></output><label for="caption_{{p}}">{{mark(p)}}{{name}}{% if p in ['sub','med','red','tt'] %}<small>Manual</small>{% endif %}</label>
+ {% if p=='yt' %}
+ <input name="yt_title" aria-label="YouTube title" maxlength="100" placeholder="Video title" value="{{opt.get('yt_title','')}}">
+ <div class="youtubeFields">
+ <select name="yt_visibility" aria-label="YouTube privacy">{% for privacy in ['private','unlisted','public'] %}<option value="{{privacy}}" {{'selected' if opt.get('yt_visibility')==privacy}}>{{privacy.title()}}</option>{% endfor %}</select>
+ <select name="yt_audience" aria-label="Made for kids"><option value="">Made for kids?</option><option value="yes" {{'selected' if opt.get('yt_audience')=='yes'}}>Yes, for kids</option><option value="no" {{'selected' if opt.get('yt_audience')=='no'}}>No, general audience</option></select></div>
+ <small>MP4 only. YouTube classifies eligible vertical or square videos up to three minutes as Shorts.</small>
+ {% elif p=='pin' %}
+ <input name="pin_title" aria-label="Pin title" maxlength="100" placeholder="Pin title" value="{{opt.get('pin_title','')}}">
+ <input name="pin_board" aria-label="Pinterest board ID" inputmode="numeric" placeholder="Board ID" value="{{opt.get('pin_board','')}}">
+ <input name="pin_link" aria-label="Pin link" placeholder="Optional HTTPS link" value="{{opt.get('pin_link','')}}">
+ {% elif p=='tg' %}<small>Channel post · MP4 up to 50 MB.</small>
+ {% elif p=='fb' %}<small>Public Page · Videos publish as 9:16 Reels, 3–90 seconds.</small>
+ {% elif p=='li' %}<small>Public post on your personal profile.</small>
+ {% elif p in ['sub','med','red'] %}<small>Manual handoff. Copy the text from Planner and finish in {{name}}{% if p=='red' %} following the community rules{% endif %}.</small>
+ {% elif p=='tt' %}<small>Manual handoff · MP4 only.</small>
+ {% elif p=='x' %}<small>Text only · Metered API.</small>{% endif %}
+ <textarea id="caption_{{p}}" name="{{p}}" rows="2" placeholder="Write for {{name}}…">{{edit.caps.get(p,'') if edit else ''}}</textarea>
+</div>
+{% endfor %}

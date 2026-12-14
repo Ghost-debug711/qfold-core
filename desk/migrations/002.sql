@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS agent (
+ id INTEGER PRIMARY KEY CHECK(id=1), digest TEXT NOT NULL, scope TEXT NOT NULL,
+ expires INTEGER NOT NULL, seen INTEGER);
+CREATE TABLE IF NOT EXISTS agent_actions (
+ request_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, post INTEGER REFERENCES posts(id), action TEXT NOT NULL, created INTEGER NOT NULL);

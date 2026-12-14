@@ -1,0 +1,21 @@
+[Unit]
+Description=Social Desk %i
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=desk
+Group=desk
+WorkingDirectory=/opt/desk
+ExecStart=/opt/desk/run %i
+Restart=always
+RestartSec=5
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/desk/state
+Environment=HOME=/opt/desk/state
+Environment=PYTHONDONTWRITEBYTECODE=1
+[Install]
+WantedBy=multi-user.target

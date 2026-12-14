@@ -1,0 +1,197 @@
+<div id="story" aria-label="QFold introduction">
+ <div class="land" aria-hidden="true">
+  <div class="dusk"></div><div class="nightSky"></div>
+  <canvas class="vapor"></canvas><canvas class="constellations"></canvas>
+  <div class="sun"></div><div class="moon"></div>
+  <svg class="flock" viewBox="0 0 160 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 29q10-2 18 6 4-9 14-8M68 15q9 0 15 6 6-8 14-8M114 37q5-1 12 4 3-6 10-6M47 51q6-1 11 4 4-5 11-5"/></svg>
+  <div class="ranges"><canvas class="earlyRange"></canvas><canvas class="lateRange"></canvas></div>
+  <div class="summit">
+   <div class="sign"><span>Q</span><span>F</span><span>o</span><span>l</span><span>d</span></div>
+   <canvas class="bluff"></canvas>
+  </div>
+  <canvas class="forest"></canvas><canvas hidden class="grit"></canvas><canvas class="texture"></canvas>
+ </div>
+ <div class="storytop">
+  <button class="word" type="button" data-exit-tour aria-label="Return to homepage"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff753e" d="M2 16 15 3h15L17 16l13 13H15Z"/><path fill="#ffae74" d="M2 16h15l13 13H15z"/></svg>QFold</button>
+  <button class="free" type="button">Free scroll</button>
+  <button class="jumpLink" data-go="1">Tour</button>
+  <button class="jumpLink" data-go="7">Agents</button>
+  {% if standalone %}<a class="inPreview" href="#inbox/style">Inbox</a>{% else %}<button class="jumpLink" data-go="9">Devices</button>{% endif %}
+  <button class="faqOpen">FAQ</button>
+  {{appearance()}}
+  {% if standalone %}<a href="#try" id="skip" class="tryNow">Try QFold</a>{% elif login %}<a href="#signin" class="signin">Owner sign in</a>{% else %}<a href="#overview">Open workspace</a>{% endif %}
+ </div>
+
+ {% set films=[
+ ('connect','Accounts','Link your','channels.',0,[(0,'Open Accounts and choose Instagram.'),(2.25,'Follow Setup guide for a professional profile.'),(5,'Authorize Threads separately with Meta.')]),
+ ('compose','Compose','Start with','one file.',1,[(0,'Choose New post in Overview.'),(1.67,'Select a photo or an MP4 from your device.'),(3.5,'Check the crop before writing your post.')]),
+ ('captions','Captions','Two feeds,','two voices.',2,[(0,'Select Instagram and Threads.'),(1.05,'Set the scene in your Instagram caption.'),(3.05,'Ask a question on Threads. Each caption has its own limit.')]),
+ ('check','Preview','See both','versions.',3,[(0,'Open Preview above your draft.'),(1.41,'Check the photo and caption on Instagram.'),(3.75,'Switch to Threads and read the shorter version.')]),
+ ('plan','Planner','Pick the','right time.',4,[(0,'Set a date and time in Lagos (WAT).'),(1.36,'Save the draft. It stays private.'),(3.1,'Confirm in Planner to queue each channel.'),(5.5,'Your server runs the queue while you’re offline.')]),
+ ('delegate','Agent · Optional','Give your','agent a role.',7,[(0,'Open Agent to connect an MCP client.'),(1.71,'Choose reminders for manual TikTok posts.'),(3.71,'For scheduling, issue a 30-day key and save it in your agent’s secret field.')]),
+ ('deliver','Results','Follow each','delivery.',6,[(0,'Open the scheduled post in Planner.'),(1.75,'Check publishing activity in Overview.'),(4.2,'Check each post ID. Reconnect only the channel that needs it.')])] %}
+ <div class="journey" tabindex="0" aria-label="Explore QFold from sunset to night">
+    <section class="stop"><div class="intro">
+     <h1>Plan by day.<br><em>Post after dark.</em></h1>
+     <p>Schedule posts for {{mark('ig')}} Instagram &amp; {{mark('threads')}} Threads.</p>
+     <div class="heroActions">
+      <button class="startTour" type="button">{{mark('play')}} Play the tour</button>
+      {% if hosted %}<a href="/channels/">Try a post {{mark('arrow')}}</a>{% else %}<button class="tryNow" type="button">Try a post {{mark('arrow')}}</button>{% endif %}
+     </div>
+    </div>
+     <button class="explore" data-go="1">Explore QFold {{mark('arrow')}}</button>
+    </section>
+
+    <section class="stop discovery">
+     <h2>One draft. <em>Many routes.</em></h2>
+     <p>Choose a channel or a tool to see how it works.</p>
+     <div class="belts">
+      {% for row in [
+       [('ig','Instagram','Photos & Reels',0),('threads','Threads','Text, photos & video',0),('tt','TikTok','Manual handoff',9),('x','X','Disabled by default',-1)],
+       [('agent','Agent','MCP access',7),('composer','Compose','Separate captions',2),('queue','Planner','Lagos time',4),('overview','Activity','Delivery reports',10)]
+      ] %}
+       <div class="belt"><div class="tape">
+        {% for repeat in range(5) %}<div class="batch">
+         {% for icon,name,detail,lab in row %}
+          <button data-route="{{lab}}" {{'tabindex=-1' if repeat!=2}}>{{mark(icon)}}<span>{{name}}<small>{{detail}}</small></span></button>
+         {% endfor %}
+        </div>{% endfor %}
+       </div></div>
+      {% endfor %}
+     </div>
+     <div class="heroActions"><button class="begin">{{mark('play')}} Watch all 7 steps</button><button class="hold">Pause motion</button></div>
+    </section>
+    {% for slug,topic,title,accent,practice,cues in films %}
+    <section class="stop chapter {{'reverse' if loop.index is even}} {{'blue' if loop.index>=4}}" data-step-index="{{practice}}" aria-label="{{topic}}">
+     <div class="lesson">
+      <div class="kicker"><span>0{{loop.index}} / 07</span> {{topic}}</div>
+      <h2>{{title}} <em>{{accent}}</em></h2>
+      <div class="cues">
+       {% for time,txt in cues %}<button data-timecode="{{time}}" aria-current="{{'true' if loop.first else 'false'}}"><i></i>{{txt}}</button>{% endfor %}
+      </div>
+     </div>
+     <div class="player">
+      <div class="movies"><video class="clip" poster="/static/{{slug}}-poster.jpg" preload="none" muted playsinline disablepictureinpicture aria-label="{{topic}} demonstration" src="/static/{{slug}}.mp4"></video><button class="startClip" hidden>{{mark('play')}} Play clip</button><a class="openClip" href="/static/{{slug}}.mp4" hidden>Open video</a></div>
+      <div class="deck">
+       <button class="pauseFilm" aria-label="Pause clip"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>{{mark('play')}}</button>
+       <button class="restartFilm" aria-label="Replay clip"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button>
+       <small>Dry run</small>
+       <button class="tryHere">Try it {{mark('arrow')}}</button>
+
+       <button class="nextFilm" data-go="{{loop.index+2}}" aria-label="Skip to next section">{{mark('arrow')}}</button>
+      </div>
+     </div>
+    </section>
+    {% endfor %}
+    <section class="stop devices">
+     <div class="screens">
+      <button class="laptop" data-format="wide" aria-label="Play desktop walkthrough"><img alt="QFold on a computer" src="/static/wide.jpg"><span>{{mark('play')}}</span></button>
+      <button class="handset" data-format="tour" aria-label="Play mobile walkthrough"><img alt="QFold on a phone" src="/static/tour.jpg"><span>{{mark('play')}}</span></button>
+     </div>
+     <div class="accessCopy">
+      <h2>Pick up <em>anywhere.</em></h2>
+      <p>Save a draft on your laptop. Open your private QFold address on your phone to finish it.</p>
+      <div class="choices"><button data-format="wide">Windows &amp; macOS {{mark('play')}} 1:28</button><button data-format="tour">iPhone &amp; Android {{mark('play')}} 0:34</button></div>
+      <small>Runs in your browser. No app download needed.</small>
+      <button class="finishTour" data-go="10">See the summit {{mark('arrow')}}</button>
+     </div>
+    </section>
+    <section class="stop"><div class="closing">
+     <h2>Call it a day.</h2>
+     <p>QFold takes the night shift.</p>
+     <div class="heroActions">
+      {% if standalone %}<button class="tryNow">Try QFold {{mark('arrow')}}</button>
+      {% elif login %}<a class="signin" href="#signin">Owner sign in {{mark('arrow')}}</a>
+      {% else %}<a href="#overview">Open workspace {{mark('arrow')}}</a>{% endif %}
+      <button class="replay">Replay</button>
+     </div>
+    </div></section>
+ </div>
+ <dialog id="sandbox" aria-label="Try QFold">
+  <div class="labHead"><small>Practice mode</small><button type="button" class="exit" aria-label="Close practice">×</button></div>
+  {% set labs = ['Accounts','Media','Captions','Preview','Drafts','Schedule','Results','Agent','Automation','TikTok','Activity','Access'] %}
+  <select aria-label="Practice a step" id="labStep">{% for title in labs %}<option value="{{loop.index0}}">{{title}}</option>{% endfor %}</select>
+  {% for name in labs %}
+  <section class="example" data-name="{{name}}" hidden>
+    <div class="demoBody">
+    {% if name=='Accounts' %}
+     <h3>Connect a channel</h3>
+     {% for channel,label in [('ig','Instagram'),('threads','Threads')] %}<div class="demoRow">{{mark(channel)}}{{label}}<button class="demoConnect" aria-pressed="false">Connect</button></div>{% endfor %}
+     <small>Try connecting a sample account. No login needed.</small>
+    {% elif name=='Media' %}
+     <h3>New post</h3>
+     <img class="photoSample" src="/static/ridge.jpg" alt="Sunrise through layers of mountains">
+     <div class="demoRow"><span>Ridge.jpg</span><button data-step="2">Write captions {{mark('arrow')}}</button></div>
+    {% elif name=='Captions' %}
+     <h3>One photo, two captions</h3>
+     {% for channel,label,text in [('ig','Instagram','First light on the ridge.'),('threads','Threads','Where do you watch the sunrise?')] %}
+     <label class="demoField">{{mark(channel)}}{{label}}<input type="text" maxlength="80" data-caption="{{channel}}" value="{{text}}" autocomplete="off"></label>
+     {% endfor %}
+     <button class="demoNext" data-step="3">Preview {{mark('arrow')}}</button>
+    {% elif name=='Preview' %}
+     <div class="demoSwitch">{% for p,title in [('ig','Instagram'),('threads','Threads')] %}<button data-preview="{{p}}" aria-pressed="{{'true' if p=='ig' else 'false'}}">{{mark(p)}}{{title}}</button>{% endfor %}</div>
+     <img class="photoSample" src="/static/ridge.jpg" alt="Sunrise through layers of mountains"><p class="captionResult" aria-live="polite">First light on the ridge.</p>
+    {% elif name=='Drafts' %}
+     <h3>Choose a time in Lagos</h3>
+     <div class="demoSwitch">{% for hour in ['09:00','13:00','18:30'] %}<button data-hour="{{hour}}" aria-pressed="{{'true' if loop.last else 'false'}}">{{hour}}</button>{% endfor %}</div>
+     <div class="demoRow">{{mark('queue')}}Tomorrow <strong data-time>18:30 WAT</strong></div>
+     <button class="demoNext" data-step="5">Save sample draft {{mark('arrow')}}</button>
+    {% elif name=='Schedule' %}
+     <h3>Tomorrow <span data-time>18:30 WAT</span></h3>
+     <div class="demoRow">{{mark('ig')}}Instagram <strong data-state>Draft</strong></div>
+     <div class="demoRow">{{mark('threads')}}Threads <strong data-state>Draft</strong></div>
+     <button class="demoNext" data-simulate>Confirm simulation</button>
+    {% elif name=='Results' %}
+     <h3>Delivery report</h3><div class="demoRow">{{mark('ig')}}Instagram<strong>Published</strong></div>
+     <div class="demoRow">{{mark('threads')}}Threads<button class="demoConnect" aria-pressed="false">Reconnect</button></div>
+     <small>Only the Threads connection needs attention.</small>
+    {% elif name=='Agent' %}
+     <h3>Agent permissions</h3>
+     <div class="demoSwitch"><button data-scope="Read due TikTok reminders only." aria-pressed="true">Reminders</button><button data-scope="Schedule eligible drafts and read reminders." aria-pressed="false">Scheduling</button></div>
+     <p class="scopeResult" aria-live="polite">Read due TikTok reminders only.</p>
+     <div class="demoRow">{{mark('agent')}}QFold MCP <strong>Example agent</strong></div>
+    {% elif name=='Automation' %}
+     <h3>Schedule with your agent</h3>
+     <p class="demoMessage">Schedule draft #12 on Instagram and Threads tomorrow at <span data-time>18:30 WAT</span>.</p>
+     <div class="demoRow">{{mark('agent')}}Draft #12 <strong data-state>Ready</strong></div>
+     <button class="demoNext" data-simulate>Simulate request</button>
+    {% elif name=='TikTok' %}
+     <h3>Ready to post in TikTok</h3>
+     <div class="demoRow">{{mark('tt')}}Ridge.mp4 <strong data-time>18:30 WAT</strong></div>
+     <p class="demoMessage">Sunrise from the summit.</p>
+     <button class="demoNext" data-copy>Copy sample caption</button>
+    {% elif name=='Activity' %}
+     <h3>Publishing activity</h3>
+     <div class="demoSwitch"><button data-chart="1,2,1,3,2,1,2" aria-pressed="true">Last 7 days</button><button data-chart="2,0,1,2,0,1,1" aria-pressed="false">Next 7 days</button></div>
+     <div class="spark"></div><small aria-live="polite" class="total"></small>
+    {% elif name=='Access' %}
+     <h3>Open in a browser</h3>
+     <div class="demoSwitch"><button data-device="Use Compose alongside Planner." aria-pressed="true">Desktop</button><button data-device="Move between tabs with the bottom bar." aria-pressed="false">Mobile</button></div>
+     <div class="device"><div>QFold</div><span>Draft #12</span></div>
+     <small class="deviceResult">Use Compose alongside Planner.</small>
+    {% endif %}
+
+    </div>
+  </section>
+  {% endfor %}
+  <div class="labActions"><button id="backStep">Back</button><button id="nextStep">Next {{mark('arrow')}}</button></div>
+ </dialog>
+</div>
+<dialog id="answers" aria-label="Frequently asked questions">
+ <div class="heading"><h2>QFold FAQ</h2><form method="dialog"><button aria-label="Close FAQ" class="exit">×</button></form></div>
+ {% for q,a in [
+ ('Where can I use QFold?', 'Open your private address on Windows, macOS, iPhone or Android. Save a draft to continue it on another device.'),
+ ('What happens when I close my laptop?', 'After you confirm a schedule, the worker runs on your always-on server. Your phone and laptop can be offline. The server must stay online.'),
+ ('Can I test without posting?', 'Yes. Dry run simulates delivery in a separate workspace. A preview or a saved draft never queues a post by itself.'),
+ ('Where can an agent publish?', 'Scheduling access lets your agent queue Instagram and Threads drafts through MCP. X is excluded. TikTok requires a manual post.'),
+ ('Do I need an app on my phone?', 'Open your private QFold address in a mobile browser. Sign in with the owner passphrase. No install is required.'),
+ ('Who can see my media?', 'Uploads stay in the private workspace. When a provider needs to fetch a file, it gets a signed URL for that file that expires after two hours.'), ('Can I post on X?', 'X is disabled by default. Owner setup and paid API credits are required. Agents cannot post to X.') ] %}
+ <details {{'open' if loop.first}}><summary>{{q}}</summary><p>{{a}}</p></details>
+ {% endfor %}
+<button class="playTour">Watch the full walkthrough</button>
+</dialog>
+<dialog id="tour" aria-label="QFold product tour">
+ <div><strong>QFold</strong><select aria-label="Demo format"><option value="wide">Desktop · 1:28</option><option value="tour">Phone · 0:34</option></select><button type="button" class="exit" aria-label="Close video">×</button></div>
+ <a class="downloadGuide" download="QFold-tour.mp4">Download walkthrough</a>
+ <video playsinline controls preload="none" poster="/static/tour.jpg" src="/static/tour.mp4" data-wide="/static/wide.mp4" data-poster="/static/wide.jpg" aria-label="Creating a draft and simulating delivery to two platforms"></video>
+</dialog>
