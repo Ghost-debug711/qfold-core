@@ -37,6 +37,30 @@ The last test requires system Chromium named chromium, available loopback port 1
 
 ## Deployment on an owner-controlled server
 
+### Install script
+
+On a new Ubuntu 24.04 server, point your domain's DNS A record at the server's IP address and allow inbound ports 80 and 443. Then run:
+
+```sh
+git clone https://github.com/Ghost-debug711/qfold-core.git
+sudo bash qfold-core/desk/install.sh qfold.example.com
+```
+
+It installs the packages, asks for a sign-in passphrase, sets up HTTPS with Caddy and starts the website and worker, which also start after a reboot. It begins in dry run. To update, back up `/opt/desk/state` and `/opt/desk/.env`, run `git pull` and run the script again. It keeps your posts, accounts, keys and mode.
+
+**Go live** only when you are ready to publish to real accounts, then save your provider settings in Accounts:
+
+```sh
+sudo sed -i 's/^PUBLISH=.*/PUBLISH=live/' /opt/desk/.env
+sudo systemctl restart desk@web desk@worker
+```
+
+To stop publishing, run `sudo systemctl stop desk@worker`. Overdue posts go out when it starts again, so cancel any you no longer want first.
+
+### Manual steps
+
+The script covers steps 1 to 3 below.
+
 Use a dedicated always-on Linux machine with persistent local disk, working clock synchronization, Python 3.12, FFmpeg, systemd and an HTTPS reverse proxy. This is a single-host setup. Do not use ephemeral functions, a sleeping development workspace or SQLite over a shared network filesystem. No deployment was changed. The separate worker was tested locally, including after closing the browser. The production host and TLS configuration still need verification.
 
 1. Provision an unprivileged desk service user and group. Place the private checkout under /opt/desk and run the installation steps there as desk through init.py. Ensure /opt/desk/state exists, owned by desk, mode 0700, .env mode 0600, and the checkout is readable by desk. Keep the code read-only to the service. Keep the secrets outside any web root. Migrations in migrations/ run on startup and must remain idempotent.

@@ -14,6 +14,7 @@
 !mobile.py
 !run
 !desk@.service
+!install.sh
 !Caddyfile.example
 !templates/
 !templates/desk.html
