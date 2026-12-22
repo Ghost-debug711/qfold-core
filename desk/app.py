@@ -13,7 +13,7 @@ from itsdangerous import BadSignature
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from providers import *
-from validation import validate, prepare
+from validation import validate, prepare, tiktok_privacy
 import logging, hmac, channels, json
 
 logging.disable(logging.CRITICAL)
@@ -107,16 +107,16 @@ def asset(file):
 
 @app.post("/connect/<p>")
 def connect(p):
-    if (p not in scopes and p not in extra) or not configured(p):
+    if (p not in scopes and p not in connectors) or not configured(p):
         abort(400)
-    if p == "tg":
+    if p in ("tg", "med"):
         try:
             save_account(p, channels.connect(p))
         except Exception as e:
             flash(
                 str(e)
                 if isinstance(e, Fault)
-                else "Telegram verification failed. Check the channel and bot settings."
+                else names[p] + " verification failed. Check the saved settings."
             )
         return redirect("/#connections")
     state = secrets.token_urlsafe()
@@ -127,9 +127,48 @@ def connect(p):
         c.execute("insert into nonces values(?,?)", (state, now() + 600))
     return redirect(
         channels.authorization(p, state)
-        if p in extra
+        if p in connectors
         else authorize(p, state, verifier)
     )
+
+
+patterns = {
+    "IG_VERSION": r"v[0-9]{1,3}\.[0-9]",
+    "FB_VERSION": r"v[0-9]{1,3}\.[0-9]",
+    "LI_VERSION": r"20[0-9]{4}",
+    "FB_PAGE_ID": r"[0-9]{1,30}",
+    "TG_CHANNEL": r"@[A-Za-z0-9_]{4,32}|-?[0-9]{1,20}",
+    "X_ENABLED": r"yes",
+}
+
+
+@app.post("/setup/<p>")
+def setup(p):
+    """Save provider settings encrypted, then continue to the provider."""
+    keys = setup_keys(p) if p in names else []
+    if not keys:
+        abort(404)
+    if "clear" in request.form:
+        with db() as c:
+            c.executemany("delete from credentials where k=?", [(k,) for k in keys])
+        flash("Removed the saved " + names[p] + " settings.")
+        return redirect("/#connections")
+    fresh = {k: request.form.get(k, "").strip() for k in keys}
+    fresh = {k: v for k, v in fresh.items() if v}
+    for k, v in fresh.items():
+        if not re.fullmatch(patterns.get(k, r"[\x21-\x7e]{1,2048}"), v):
+            flash("Check the format of " + k + ". Nothing was saved.")
+            return redirect("/#connections")
+    with db() as c:
+        c.executemany(
+            "insert or replace into credentials values(?,?)",
+            [(k, cipher.encrypt(v.encode())) for k, v in fresh.items()],
+        )
+    if not configured(p):
+        missing = [k for k in keys if not env.get(k) or env.get(k) == "no"]
+        flash(names[p] + " still needs " + ", ".join(missing) + ".")
+        return redirect("/#connections")
+    return connect(p)
 
 
 @app.get("/callback/<p>")
@@ -149,7 +188,7 @@ def finish(p):
     try:
         record = (
             channels.connect(p, request.args["code"])
-            if p in extra
+            if p in connectors
             else exchange(p, request.args["code"], auth[2])
         )
         save_account(p, record)
@@ -220,6 +259,11 @@ def home():
         live=live,
         names=names,
         extra=extra,
+        connectors=connectors,
+        manual=[p for p in names if not automatic(p, accounts.get(p))],
+        setup_keys=setup_keys,
+        tiktok_privacy=tiktok_privacy,
+        saved=lambda k: bool(env.get(k)),
         tg_alerts=channels.alert_enabled(),
         configured=configured,
         local=local,
@@ -342,22 +386,40 @@ def stop(id):
     return redirect("/#queue")
 
 
-def schedule(c, row):
+def schedule(c, row, manual=()):
     id = row["id"]
     if any(j["state"] != "draft" for j in row["jobs"]):
         abort(409)
     if not row["due"] or row["due"] <= now():
         raise ValueError("Edit the draft to choose a future Lagos time.")
-    validate(row["caps"], row["asset"], row["options"])
+    direct = [
+        p for p in row["caps"] if p not in manual and automatic(p, account(c, p))
+    ]
+    validate(row["caps"], row["asset"], row["options"], direct)
     for p in row["caps"]:
         a = account(c, p)
+        if live and p in optional and a and p not in direct and p not in manual:
+            raise ValueError(
+                "Reconnect "
+                + names[p]
+                + " first, or disconnect it to use the manual handoff."
+            )
         if p == "x" and not configured(p):
             raise ValueError("X is disabled.")
         if live and p not in handoffs and (not a or not configured(p) or a["expires"] <= now()):
             raise ValueError("Connect " + names[p] + " first.")
         c.execute(
             "update jobs set target=?,next=?,state='scheduled' where post=? and p=?",
-            (a["uid"] if live and a else "simulation", row["due"], id, p),
+            (
+                (
+                    a["uid"]
+                    if a and p in direct and (live or p in optional)
+                    else "simulation"
+                ),
+                row["due"],
+                id,
+                p,
+            ),
         )
 
 

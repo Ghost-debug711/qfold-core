@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- TikTok, Reddit and Medium publish automatically once connected, and remain manual handoffs until then. Substack stays manual because it has no publishing API.
+- Provider settings can be saved, encrypted, from Accounts without editing `.env` or restarting.
+- X access renews automatically, so posts scheduled more than two hours ahead no longer need a reconnect.
+- Agents still cannot publish to TikTok directly.
+
+New connectors were tested with mocked provider responses only. Live delivery is unverified.
+
 ## 0.1.0 · 2026-12-14
 
 First public QFold Core release: self-hosted single-owner dashboard, background queue, local dry run, and manual handoff. Includes original synthetic fixtures and excludes the campaign archive. See [verification](docs/VERIFICATION.md) for actual results and what remains untested.

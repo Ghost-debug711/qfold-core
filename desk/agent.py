@@ -169,7 +169,8 @@ def attach(app, getpost, schedule, local):
             except (ValueError, OverflowError, OSError):
                 raise ValueError("Use YYYY-MM-DDTHH:MM in Lagos time.") from None
             c.execute("update posts set due=?,revision=revision+1 where id=?", (ts, n))
-            schedule(c, getpost(c, n))
+            # An agent may only prepare TikTok, even when direct posting is connected.
+            schedule(c, getpost(c, n), manual=("tt",))
         c.execute(
             "insert into agent_actions values(?,?,?,?,?)",
             (a["request_key"], fingerprint, n, name, now()),

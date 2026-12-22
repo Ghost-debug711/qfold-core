@@ -127,10 +127,14 @@
 <small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
 {% if row.asset %}<a href="/asset/{{row.asset}}">View media →</a>{% endif %}
-{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in extra else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
+{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in connectors else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
 {% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
 {% if j.p=='yt' %}<small>{{row.options.get('yt_title','Untitled')}} · {{row.options.get('yt_visibility','Choose visibility')}} · {{'For kids' if row.options.get('yt_audience')=='yes' else 'General audience' if row.options.get('yt_audience')=='no' else 'Choose audience'}}</small>
 {% elif j.p=='pin' %}<small>{{row.options.get('pin_title','')}} · Board {{row.options.get('pin_board','')}} {{row.options.get('pin_link','')}}</small>{% endif %}
+{% if j.p=='tt' and j.p not in manual %}<small>{{tiktok_privacy.get(row.options.get('tt_privacy'),'Choose who can see it')}}</small>
+{% elif j.p=='red' and j.p not in manual %}<small>r/{{row.options.get('red_community','')}} · {{row.options.get('red_title','')}}</small>
+{% elif j.p=='med' and j.p not in manual %}<small>{{row.options.get('med_title','')}} · {{row.options.get('med_visibility','')}}</small>{% endif %}
+{% if j.state=='draft' and j.p in manual %}<small>Manual handoff</small>{% endif %}
 {% if j.p in extra %}<small>{{accounts[j.p].handle if live and j.p in accounts and (not j.target or j.target==accounts[j.p].uid) else 'Simulation' if not live else 'Check connection'}}</small>{% endif %}
 {% if j.note %}<em>{{j.note}}</em>{% endif %}
 {% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
@@ -144,35 +148,30 @@
 </article>
 {% endfor %}{% endfor %}
 </div></section>
-<section id="connections"><h1>Connections</h1><div class="cards">
-{% for p,name in names.items() %}{% set a=accounts.get(p) %}
-<div class="panel"><h2>{{mark(p)}}{{name}}</h2><p>{{extra[p][1] if p in extra else 'Manual · Draft and optional media' if p in ['sub','med','red'] else {'ig':'Professional · Image / Reel','threads':'Text / Image / Video','tt':'Manual · Video handoff','x':'Text only · Metered API'}[p]}}</p>
-{% if p in extra %}
-{% if a %}<strong>{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Connected' if a.expires>=4102444800 else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
-{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Verify channel' if p=='tg' else 'Connect'}}</button></form>{% else %}<small>Setup required</small>{% endif %}
-<details><summary>Setup guide</summary><p>{{extra[p][3]}}</p><code>{{extra[p][2]}}</code>{% if p!='tg' %}<p>OAuth callback</p><code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>{% endif %}</details>
-{% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
-{% elif p in ['sub','med','red'] %}<small>Manual only</small>
-<details><summary>Posting guide</summary><p>Schedule a reminder, then copy your draft from Planner. Check formatting and any media in {{name}} before posting. Confirm here after publishing.</p></details>
-{% elif p=='tt' %}<small>Manual only</small>
-<details><summary>Posting guide</summary><p>Select TikTok in Compose, attach an MP4 and schedule a handoff. In Planner, copy the caption and download the video. Post it in TikTok, then return to confirm.</p></details>{% else %}
-{% if a %}<strong>@{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
-{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Connect'}}</button></form>{% else %}
-<small>{{'Disabled · Paid API' if p=='x' else 'Setup required'}}</small>
-<details><summary>Setup guide</summary>
-{% if p=='ig' %}
-<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add Instagram Login and invite your Business or Creator account. Accept the invitation in Instagram.</p>
-{% elif p=='threads' %}
-<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add the Threads API. Invite your profile as a Threads Tester. Accept in Threads under Website permissions.</p>
+<section id="connections"><h1>Connections</h1>
+<p class="hint">{{accounts.values()|selectattr('expires','gt',now)|list|length}} of {{names|length}} channels connected. {{'This server is in dry run, so nothing reaches a real profile.' if not live else 'Live publishing is on.'}}</p>
+<div class="cards">
+{% for p,name in names.items() %}{% set a=accounts.get(p) %}{% set keys=setup_keys(p) %}
+<div class="panel" id="account-{{p}}"><h2>{{mark(p)}}{{name}}</h2><p>{{connectors[p][1] if p in connectors else {'ig':'Professional · Image / Reel','threads':'Text / Image / Video','x':'Text only · Metered API','sub':'Draft and optional media'}[p]}}</p>
+{% if p=='sub' %}<small>Manual only</small>
+<details><summary>Posting guide</summary><p>Substack has no official publishing API. Schedule a reminder, copy your draft from Planner, publish it in Substack, then confirm here.</p></details>
 {% else %}
-<p>X charges for API use. Keep it disabled until spending is approved. Check <a href="https://docs.x.com/x-api/getting-started/pricing" target="_blank" rel="noreferrer">pricing</a> first. If approved, set OAuth 2.0 to Web App with read and write access.</p>
-{% endif %}
-<p>Register this redirect address in your provider settings.</p>
-<code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>
-{% if not endpoint.startswith('https:') %}<p>Use your private HTTPS origin for a hosted deployment.</p>{% endif %}
-<p>Set the server variables <code>{{ {'ig':'IG_ID, IG_SECRET, IG_VERSION','threads':'THREADS_ID, THREADS_SECRET','x':'X_ID, X_SECRET, X_ENABLED=yes'}[p] }}</code> in the private .env file. Restart the web and worker services, reload Accounts and choose Connect.</p>
+{% if a %}<strong>{{'' if p in extra else 'u/' if p=='red' else '@'}}{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Connected' if a.expires>=4102444800 else 'Connected · Renews automatically' if live and p in ['yt','pin','tt','red','x'] else 'Expires '+local(a.expires)+' WAT'}}</p>
+{% else %}<small>{{'Ready to connect' if configured(p) else 'Setup required'}}{{' · Manual handoff until connected' if p in manual}}</small>{% endif %}
+{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button class="{{'primary' if not a}}">{{'Reconnect' if a else 'Connect'}}</button></form>{% endif %}
+<details><summary>{{'Change setup' if configured(p) else 'Set up'}}</summary>
+{% if p in connectors %}<p>{{connectors[p][3]}}</p>
+{% elif p=='ig' %}<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add Instagram Login and invite your Business or Creator account. Accept the invitation in Instagram.</p>
+{% elif p=='threads' %}<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add the Threads API. Invite your profile as a Threads Tester. Accept in Threads under Website permissions.</p>
+{% else %}<p>X charges for API use. Check <a href="https://docs.x.com/x-api/getting-started/pricing" target="_blank" rel="noreferrer">pricing</a> first. In the X developer console set OAuth 2.0 to Web App with read and write access.</p>{% endif %}
+{% if p not in ['tg','med'] %}<p>Register this redirect address with {{name}}:</p><code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>
+{% if not endpoint.startswith('https:') %}<p>Most providers require a public HTTPS address. This server uses a local one.</p>{% endif %}{% endif %}
+<form class="setupForm" method="post" action="/setup/{{p}}" autocomplete="off">{{csrf()}}
+{% for k in keys %}{% if k=='X_ENABLED' %}<label class="agree"><input type="checkbox" name="X_ENABLED" value="yes" {{'checked' if configured('x')}}> I accept that X charges for each post</label>
+{% else %}<label>{{k.split('_',1)[1].replace('_',' ')|title|replace('Id','ID')}}<input name="{{k}}" type="{{'password' if 'SECRET' in k or 'TOKEN' in k else 'text'}}" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved(k) else {'IG_VERSION':'Like v26.0','FB_VERSION':'Like v26.0','LI_VERSION':'Like 202611','TG_CHANNEL':'@channel or numeric ID'}.get(k,'')}}"></label>{% endif %}{% endfor %}
+<button>Save and connect</button></form>
+{% if saved(keys[0]) %}<form method="post" action="/setup/{{p}}">{{csrf()}}<input type="hidden" name="clear" value="1"><button>Remove saved settings</button></form>{% endif %}
 </details>
-{% endif %}
 {% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
 {% endif %}</div>{% endfor %}
 </div></section><section id="agent">

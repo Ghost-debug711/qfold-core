@@ -53,12 +53,12 @@ if(fileInput){
   const node=preview.querySelector('video,img')
   const sample=proof.querySelector('#sample')
   sample.replaceChildren()
-  if(node && key!=='x')sample.append(node.cloneNode(true))
+  if(node && key!=='x' && !document.querySelector('[name="'+key+'_title"]:is([name=red_title],[name=med_title])'))sample.append(node.cloneNode(true))
   const field=k=>document.querySelector('[name="'+k+'"]').value
   proof.querySelector('#extraProof').textContent=key==='yt'?[field('yt_title'),field('yt_visibility'),field('yt_audience')==='yes'?'Made for kids':field('yt_audience')==='no'?'General audience':'Choose audience'].join(' · '):key==='pin'?[field('pin_title'),'Board '+field('pin_board'),field('pin_link')].join(' · '):key==='li'?'Public profile':key==='fb'?'Facebook Page':key==='tg'?'Telegram channel':''
   proof.querySelector('p').textContent=document.querySelector('[name='+key+']').value||'No caption'
   const due=document.querySelector('[name=due]').value
-  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(['tt','sub','med','red'].includes(key)?' · Manual handoff':'')
+  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(document.querySelector('#'+key+' label[for] small')?' · Manual handoff':'')
  }
  choose.onchange=showProof
  const checks=[...document.querySelectorAll('[name=to]')]

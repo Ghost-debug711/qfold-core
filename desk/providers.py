@@ -1,5 +1,5 @@
 from core import *
-import requests, hashlib, base64
+import requests, hashlib, base64, json
 from urllib.parse import urlencode
 from email.utils import parsedate_to_datetime
 
@@ -11,7 +11,7 @@ graph = {
 scopes = {
     "ig": "instagram_business_basic,instagram_business_content_publish",
     "threads": "threads_basic,threads_content_publish",
-    "x": "tweet.read tweet.write users.read",
+    "x": "tweet.read tweet.write users.read offline.access",
 }
 
 
@@ -167,9 +167,65 @@ def exchange(p, code, verifier):
         p,
         str(uid),
         profile["username"],
-        cipher.encrypt(d["access_token"].encode()),
+        pack_x(d) if p == "x" else cipher.encrypt(d["access_token"].encode()),
         now() + int(d["expires_in"]),
     )
+
+
+def pack_x(d, renew=None):
+    return cipher.encrypt(
+        json.dumps(
+            {"access": d["access_token"], "renew": d.get("refresh_token", renew)}
+        ).encode()
+    )
+
+
+def unpack_x(blob):
+    raw = cipher.decrypt(blob).decode()
+    # Grants saved before renewal support hold only the access token.
+    return json.loads(raw) if raw.startswith("{") else {"access": raw}
+
+
+def renew_x():
+    """X access lasts about two hours. Refresh tokens are single use."""
+    with db() as c:
+        a = account(c, "x")
+        if (
+            not a
+            or not configured("x")
+            or not a["expires"]
+            or a["expires"] > now() + 300
+            or c.execute(
+                "select 1 from limits where p='x' and until>?", (now(),)
+            ).fetchone()
+        ):
+            return
+    held = unpack_x(a["token"]).get("renew")
+    if not held:
+        return
+    try:
+        d = call(
+            "POST",
+            api("x") + "/oauth2/token",
+            data=dict(
+                grant_type="refresh_token", refresh_token=held, client_id=env["X_ID"]
+            ),
+            auth=(env["X_ID"], env["X_SECRET"]),
+        )
+        token, expires = pack_x(d, held), now() + int(d["expires_in"])
+    except Fault as e:
+        if e.retry:
+            with db() as c:
+                c.execute(
+                    "insert or replace into limits values('x',?)", (now() + e.retry,)
+                )
+            return
+        token, expires = a["token"], 0
+    with db() as c:
+        c.execute(
+            "update accounts set token=?,expires=? where p='x' and token=?",
+            (token, expires, a["token"]),
+        )
 
 
 def refresh(p, token):

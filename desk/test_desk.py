@@ -967,3 +967,232 @@ def test_channel_limits():
         validate({"fb": "a"}, "fixture.mp4")
     with pytest.raises(ValueError, match="visibility"):
         validate({"yt": "a"}, "fixture.mp4", {"yt_title": "Hello"})
+
+
+@pytest.fixture
+def optional_live(monkeypatch):
+    """Live mode with connected TikTok, Reddit and Medium accounts."""
+    import channels as ch
+
+    for module in (web, w, pr, ch):
+        monkeypatch.setattr(module, "live", True)
+    for p in optional:
+        for k in setup_keys(p):
+            monkeypatch.setenv(k, secrets.token_hex())
+    with db() as c:
+        for p in optional:
+            c.execute(
+                "insert into accounts values(?,?,?,?,?)",
+                (p, "uid-" + p, "owner", ch.pack({"access": "t", "public": "owner"}), now() + 90000),
+            )
+    return ch
+
+
+OPTIONS = dict(
+    tt_privacy="SELF_ONLY", tt_disclosure="none", tt_comment="yes",
+    red_community="r/test", red_title="Hello", med_title="Story", med_visibility="draft",
+)
+
+
+def queue(*ps, **options):
+    due = web.local(now() + 3600, "%Y-%m-%dT%H:%M")
+    data = dict(to=list(ps), due=due, **{p: "text " + p for p in ps}, **options)
+    if "tt" in ps:
+        data["file"] = (io.BytesIO(video.read_bytes()), "v.mp4")
+    post("/draft", **data)
+    id = rows()[-1]["post"]
+    post(f"/post/{id}/schedule", revision=0)
+    return id
+
+
+def provider_reply(calls, statuses):
+    def fake(method, address, token=None, **kw):
+        calls.append((address, kw))
+        if "creator_info" in address:
+            return {"data": {"privacy_level_options": ["SELF_ONLY"], "max_video_post_duration_sec": 60}}
+        if address.endswith("/video/init/"):
+            return {"data": {"publish_id": "pub", "upload_url": "https://open-upload.tiktokapis.com/x"}}
+        if "open-upload" in address:
+            return {}
+        if "status/fetch" in address:
+            return {"data": statuses.pop(0)}
+        if address.endswith("/api/submit"):
+            return {"json": {"errors": [], "data": {"id": "abc"}}}
+        if address.endswith("/posts"):
+            return {"data": {"id": "m1"}}
+        pytest.fail("unexpected " + address)
+    return fake
+
+
+def run_queue():
+    advance(3700)
+    for _ in range(12):
+        w.tick()
+        advance(65)
+
+
+def test_optional_direct_delivery(monkeypatch, optional_live):
+    calls = []
+    done = [{"status": "PROCESSING_UPLOAD"}, {"status": "PUBLISH_COMPLETE", "publicaly_available_post_id": [9]}]
+    monkeypatch.setattr(optional_live, "http", provider_reply(calls, done))
+    queue("tt", "red", "med", **OPTIONS)
+    assert client.get("/").status_code == 200
+    assert all(j["target"] == "uid-" + j["p"] for j in rows())
+    run_queue()
+    jobs = {j["p"]: j for j in rows()}
+    assert {j["state"] for j in jobs.values()} == {"published"}, [j["note"] for j in jobs.values()]
+    assert jobs["tt"]["link"] == "https://www.tiktok.com/@owner/video/9"
+    assert jobs["red"]["link"].endswith("/comments/abc/")
+    submit = next(k for a, k in calls if a.endswith("/api/submit"))
+    info = next(k for a, k in calls if a.endswith("/video/init/"))["json"]["post_info"]
+    assert info["privacy_level"] == "SELF_ONLY" and not info["disable_comment"] and info["disable_duet"]
+    assert submit["data"]["sr"] == "test"
+    uploads = [k for a, k in calls if "open-upload" in a]
+    assert len(uploads) == 1
+    saved = uploads[0]["headers"]["Content-Range"]
+    assert saved.startswith("bytes 0-") and int(saved.split("/")[1]) == len(uploads[0]["data"])
+
+
+def test_optional_needs_choices_and_never_reposts(monkeypatch, optional_live):
+    queue("tt", **dict(OPTIONS, tt_privacy=""))
+    assert rows()[0]["state"] == "draft"
+    queue("red", **dict(OPTIONS, red_title=""))
+    assert rows()[1]["state"] == "draft"
+    writes = []
+
+    def lost(method, address, *a, **kw):
+        writes.append(address)
+        raise pr.Fault("Lost", 30, True)
+
+    monkeypatch.setattr(optional_live, "http", lost)
+    queue("red", **OPTIONS)
+    run_queue()
+    assert rows()[2]["state"] == "review" and len(writes) == 1
+
+
+def test_optional_account_loss(optional_live):
+    with db() as c:
+        c.execute("update accounts set expires=0 where p='red'")
+        c.execute("delete from accounts where p='med'")
+    queue("red", **OPTIONS)
+    assert rows()[0]["state"] == "draft"  # Expired: reconnect, never a silent change.
+    queue("med", **OPTIONS)
+    run_queue()
+    assert rows()[1]["state"] == "manual"  # Never connected: handoff.
+
+
+def test_agent_cannot_post_tiktok_directly(optional_live):
+    raw = post("/agent/key", scope="schedule").json["token"]
+    due = web.local(now() + 3600, "%Y-%m-%dT%H:%M")
+    post("/draft", to=["tt"], tt="clip", file=(io.BytesIO(video.read_bytes()), "v.mp4"))
+    r = client.post("/mcp", base_url="http://127.0.0.1:8000", headers={"Authorization": "Bearer " + raw},
+        json=dict(jsonrpc="2.0", id=1, method="tools/call", params=dict(name="schedule",
+            arguments=dict(post=rows()[0]["post"], revision=0, lagos=due, request_key="direct-tiktok-1"))))
+    assert "isError" not in r.json["result"], r.json
+    advance(3700)
+    w.tick()
+    assert rows()[0]["state"] == "manual"
+
+
+def test_tiktok_chunks():
+    import channels as ch
+
+    assert ch.tiktok_chunks(1000) == (1000, 1)
+    for size in (64000001, 95999999, 300000000):
+        chunk, count = ch.tiktok_chunks(size)
+        assert chunk * count <= size and size - chunk * (count - 1) < 128000000
+
+
+def test_tiktok_error_envelope(monkeypatch):
+    import channels as ch
+    from types import SimpleNamespace
+
+    def reply(status, code):
+        return lambda *a, **k: SimpleNamespace(
+            status_code=status, headers={}, json=lambda: {"data": {}, "error": {"code": code}})
+
+    monkeypatch.setattr(ch.requests, "request", reply(200, "ok"))
+    assert ch.http("POST", "https://x.test")["data"] == {}
+    monkeypatch.setattr(ch.requests, "request", reply(401, "access_token_invalid"))
+    with pytest.raises(pr.Fault) as e:
+        ch.http("POST", "https://x.test")
+    assert e.value.expired
+    monkeypatch.setattr(ch.requests, "request", reply(403, "unaudited_client_can_only_post_to_private_accounts"))
+    with pytest.raises(pr.Fault, match="audited"):
+        ch.http("POST", "https://x.test")
+
+
+@pytest.mark.parametrize("p", ["tt", "red"])
+def test_setup_in_accounts_then_oauth(monkeypatch, p):
+    import channels as ch
+    from urllib.parse import urlparse, parse_qs
+
+    ident, secret = setup_keys(p)
+    value = secrets.token_hex()
+    assert not configured(p)
+    post("/setup/" + p, **{ident: "bad value"})
+    assert not env.get(ident)
+    post("/setup/" + p, **{ident: "client-1"})
+    assert not configured(p)
+    r = post("/setup/" + p, **{secret: value})
+    q = parse_qs(urlparse(r.location).query)
+    assert q["client_key" if p == "tt" else "client_id"] == ["client-1"]
+    page = client.get("/").text
+    assert value not in page and "client-1" not in page
+    with db() as c:
+        assert value.encode() not in c.execute("select v from credentials where k=?", (secret,)).fetchone()[0]
+
+    def fake(method, address, *a, **k):
+        if "creator_info" in address:
+            return {"data": {"creator_username": "owner"}}
+        if address.endswith("/me"):
+            return {"id": "u1", "name": "owner"}
+        return dict(access_token="a", refresh_token="r", expires_in=86400, open_id="u1", scope=ch.SCOPES[p])
+
+    monkeypatch.setattr(ch, "http", fake)
+    client.get("/callback/" + p, query_string=dict(state=q["state"][0], code="c"))
+    with db() as c:
+        assert account(c, p)["uid"] == "u1"
+    page = client.get("/").text
+    assert ("tt_privacy" if p == "tt" else "red_community") in page
+    post("/setup/" + p, clear="1")
+    assert not configured(p)
+
+
+def test_setup_rejects_unknown_and_unsigned():
+    assert post("/setup/sub").status_code == 404
+    assert post("/setup/SESSION_KEY", SESSION_KEY="x").status_code == 404
+    assert client.post("/setup/tt", data={"TT_ID": "x"}).status_code == 403
+    post("/setup/tt", SESSION_KEY="x")
+    with db() as c:
+        assert not c.execute("select 1 from credentials").fetchone()
+
+
+def test_x_renewal(monkeypatch):
+    for k, v in dict(X_ID="id", X_SECRET="s", X_ENABLED="yes").items():
+        monkeypatch.setenv(k, v)
+
+    def held(token):
+        with db() as c:
+            c.execute("insert or replace into accounts values('x','1','owner',?,?)", (token, now() + 60))
+
+    def current():
+        with db() as c:
+            return account(c, "x")
+
+    held(cipher.encrypt(b"legacy"))
+    pr.renew_x()  # No refresh token and no network call.
+    assert pr.unpack_x(current()["token"]) == {"access": "legacy"}
+    held(pr.pack_x(dict(access_token="a", refresh_token="one")))
+    monkeypatch.setattr(pr, "call", lambda *a, **k: dict(access_token="b", refresh_token="two", expires_in=7200))
+    pr.renew_x()
+    assert pr.unpack_x(current()["token"]) == {"access": "b", "renew": "two"}
+    assert current()["expires"] == now() + 7200
+    held(pr.pack_x(dict(access_token="a", refresh_token="one")))
+
+    def refuse(*a, **k):
+        raise pr.Fault("Provider rejected")
+
+    monkeypatch.setattr(pr, "call", refuse)
+    pr.renew_x()
+    assert current()["expires"] == 0

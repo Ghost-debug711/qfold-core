@@ -2,6 +2,12 @@ from providers import *
 import channels
 
 
+def handoff(j):
+    return j["p"] in handoffs and (
+        j["p"] not in optional or j["target"] in (None, "simulation")
+    )
+
+
 def claim():
     with db() as c:
         j = c.execute(
@@ -17,7 +23,7 @@ def claim():
         j["fence"] += 1
         c.execute(
             "update jobs set lease=?,fence=? where id=?",
-            (now() + (900 if j["p"] in extra else 120), j["fence"], j["id"]),
+            (now() + (900 if j["p"] in connectors and not handoff(j) else 120), j["fence"], j["id"]),
         )
         return j
 
@@ -35,10 +41,10 @@ def save(j, state, note="", delay=0, hold=0, **fields):
 
 def run(j):
     p, s = j["p"], j["state"]
-    if p in extra:
-        return channels.run(j, save)
-    if p in handoffs:
+    if handoff(j):
         return save(j, "manual")
+    if p in connectors:
+        return channels.run(j, save)
     checking = s in ("sending", "checking")
     if checking and p == "x":
         return save(j, "review", "Check X for a possible post before taking action.")
@@ -68,7 +74,11 @@ def run(j):
                 or a["expires"] <= now() + 30
             ):
                 raise Fault("Reconnect the original profile to continue.", expired=True)
-            token = cipher.decrypt(a["token"]).decode()
+            token = (
+                unpack_x(a["token"])["access"]
+                if p == "x"
+                else cipher.decrypt(a["token"]).decode()
+            )
             if p != "x" and a["expires"] < now() + 604800:
                 d = refresh(p, token)
                 token = d["access_token"]
@@ -228,6 +238,11 @@ if __name__ == "__main__":
     while True:
         if now() >= refresh_extra:
             channels.renew()
+            if live:
+                try:
+                    renew_x()
+                except Exception:
+                    pass  # Never stop the queue. Try again on the next pass.
             refresh_extra = now() + 90
         if now() >= renewal:
             maintain()

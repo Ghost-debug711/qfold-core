@@ -74,7 +74,38 @@ def inspect(asset, full=False):
         ) from None
 
 
-def validate(caps, asset, opts=None):
+def validate_direct(p, text, opts):
+    """Settings needed only when an optional connection posts by itself."""
+    if p == "tt":
+        if opts.get("tt_privacy") not in tiktok_privacy:
+            raise ValueError("Choose who can see the TikTok video.")
+        if opts.get("tt_disclosure") not in ("none", "own", "paid"):
+            raise ValueError("Choose whether the TikTok video promotes anything.")
+        if opts["tt_disclosure"] == "paid" and opts["tt_privacy"] == "SELF_ONLY":
+            raise ValueError("TikTok does not allow private paid partnerships.")
+    if p == "red" and (
+        not re.fullmatch(r"[A-Za-z0-9_]{2,24}", opts.get("red_community", ""))
+        or not 1 <= len(opts.get("red_title", "")) <= 300
+    ):
+        raise ValueError(
+            "Reddit needs a community name and a title up to 300 characters."
+        )
+    if p == "med" and (
+        not 1 <= len(opts.get("med_title", "")) <= 100
+        or opts.get("med_visibility") not in ("draft", "unlisted", "public")
+    ):
+        raise ValueError("Medium needs a title up to 100 characters and a visibility.")
+
+
+tiktok_privacy = {
+    "SELF_ONLY": "Only me",
+    "MUTUAL_FOLLOW_FRIENDS": "Friends",
+    "FOLLOWER_OF_CREATOR": "Followers",
+    "PUBLIC_TO_EVERYONE": "Everyone",
+}
+
+
+def validate(caps, asset, opts=None, direct=()):
     opts = opts or {}
     if not caps:
         raise ValueError("Choose a destination.")
@@ -82,8 +113,10 @@ def validate(caps, asset, opts=None):
     if asset:
         ratio, duration, w, fps = inspect(asset, True)
     for p, text in caps.items():
+        if p in direct:
+            validate_direct(p, text, opts)
         if p in editorial and not 1 <= len(text) <= 40000:
-            raise ValueError(names[p] + " handoff requires 1–40,000 characters of draft text.")
+            raise ValueError(names[p] + " requires 1–40,000 characters of draft text.")
         if p == "yt":
             title = opts.get("yt_title", "")
             if (
@@ -203,7 +236,7 @@ def validate(caps, asset, opts=None):
         ):
             raise ValueError("X is text only, up to 280 weighted bytes.")
         if p == "tt" and (kind != "VIDEO" or len(text) > 2200):
-            raise ValueError("TikTok handoff needs MP4 and at most 2,200 characters.")
+            raise ValueError("TikTok needs MP4 and at most 2,200 characters.")
 
 
 def prepare(asset):
