@@ -39,7 +39,7 @@ cd1e707aa271fa8ac5e2a61e6f23fed977dbe9f69e19e8d607aed96f8ea908ba  ./desk/run
 96475e5ef0d27c7992ed0ee0500bf2c79b395aaacbc764186f1234709c68217d  ./desk/static/check-poster.jpg
 dfa665194535e42c84fa52b2db30a9ad96022f224860e9d8358044052ed11471  ./desk/static/check.mp4
 a9ecf8defc7be329805d366e158861ccba5f87f920995c129021bf4712a31c48  ./desk/static/compose-poster.jpg
-f02ac1c2aae9fa328bf39fbf9db8749f784aeaa8d95cbf035f8cbe1856ef00c9  ./desk/static/compose.css
+a9019c3a8d9373ce7a7f620def5c979487d119aa132517213655c0cda4d638ba  ./desk/static/compose.css
 2cd6efaa8e23936273e9cb4bac55addf80aca53ee3f9489358e88b4d4727e567  ./desk/static/compose.js
 b7931910746510ac8f8004a95a138070772eb92d30dfec9f8656bd2775e43d55  ./desk/static/compose.mp4
 ac97fa1e6964866e534e0074501ac09ef8ddc5817d9fbe65e4de6cb1d540a35f  ./desk/static/connect-poster.jpg

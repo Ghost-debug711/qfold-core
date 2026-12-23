@@ -89,3 +89,5 @@ body[data-tab=home] #workerDown{display:none}
  body:not([data-motion=quiet]) #captionTabs button{transition:color .16s,border-color .16s}
 }
 @media(min-width:951px){body:not([data-layout=focus]) .compose #preview :is(img,video){max-height:180px}}
+/* Opening a tab by its link must not scroll the warning behind the header. */
+main>section{scroll-margin-top:100vh}
