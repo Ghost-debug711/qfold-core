@@ -94,13 +94,18 @@
 {% if edit %}{{revision(edit)}}<input type="hidden" name="id" value="{{edit.id}}">{% else %}{{csrf()}}{% endif %}
 <div class="write">
 {% include 'destinations.html' %}
+<div class="media">
 <div class="stage">
 <label class="drop">
-{{sculpture()}}
-<div class="upload"><strong>Add a photo or video</strong><small>JPEG or PNG up to 8 MB, MP4 up to 300 MB</small></div>
+<svg class="photos" viewBox="0 0 96 72" width="96" height="72" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <g class="film"><rect x="28" y="12" width="40" height="48" rx="8"/><path d="m44 30 10 6-10 6Z"/></g>
+ <g class="photo"><rect x="28" y="12" width="40" height="48" rx="8"/><circle cx="40" cy="26" r="4"/><path d="m29 51 11-11 8 8 6-6 13 12"/></g>
+</svg>
+<div class="upload"><strong>Add a photo or video</strong><small>JPEG or PNG up to 8 MB. MP4 up to 300 MB.</small></div>
 <input type="file" name="file" aria-label="Choose media" accept=".jpg,.jpeg,.png,.mp4"></label>
 <div id="preview">{% if edit and edit.asset %}{% if media(edit.asset)=='VIDEO' %}<video controls src="/asset/{{edit.asset}}" playsinline></video>{% else %}<img alt="Post preview" src="/asset/{{edit.asset}}">{% endif %}<label><input name="remove" type="checkbox"> Remove media</label>{% endif %}</div>
 </div><div id="tools" hidden><span></span><button type="button" id="replace">Replace</button><button type="button" id="clear">Remove</button></div>
+</div>
 </div>
 <div class="finish">
 <div id="live" aria-label="Live preview" {% for p,a in accounts.items() %}data-{{p}}="{{a.handle}}" {% endfor %}>

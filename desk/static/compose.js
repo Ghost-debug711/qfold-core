@@ -10,6 +10,17 @@ if(composeForm){
  })
  const chosen=()=>channels.filter(c=>c.check.checked&&!c.check.disabled)
 
+ // Phones list only the chosen channels until the owner asks for the rest.
+ const chips=$('.chips'),more=make('button',{type:'button',id:'moreChannels'})
+ function expand(on){
+  chips.classList.toggle('all',on)
+  more.setAttribute('aria-expanded',on)
+  more.textContent=on?'Done':'+ Add'
+ }
+ more.onclick=()=>expand(!chips.classList.contains('all'))
+ chips.append(more)
+ expand(false)
+
  // Shared caption
  const shared=make('div',{id:'shared',className:'cap'})
  const box=make('textarea',{id:'caption_all',rows:5,placeholder:'What do you want to say?'})
@@ -153,6 +164,12 @@ if(composeForm){
  }
  $('[name=due]').addEventListener('input',draw)
  $('[name=due]').addEventListener('change',draw)
+ // The large live preview has the player, so the attachment stays a thumbnail there.
+ const phone=matchMedia('(max-width:950px)')
+ const player=()=>{const v=$('#preview video');if(v)v.controls=phone.matches}
+ phone.addEventListener('change',player)
+ new MutationObserver(player).observe($('#preview'),{childList:true})
+ player()
  new MutationObserver(draw).observe($('#preview'),{childList:true})
  show('all')
 }

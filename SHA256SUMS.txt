@@ -1,5 +1,5 @@
 29a832a744aabb7f57f331116486562d0fb82c90a65453d9ee3cd9caca1e3fca  ./.gitignore
-74f7c2b70c559a8c5dbe251831eb7b9ef3e2e188a1ddaf1bac7061268a2489dd  ./CHANGELOG.md
+10cfa63a89a3f3f9ea8c63cfd87c09b54acb409b605246e1250a5f01affd08ff  ./CHANGELOG.md
 daa5e352aa8118abd830b9de4067055cfe5e666b29f6651251a978cf70419ebf  ./CONTRIBUTING.md
 4f07c44020ba0c5cad4f503314b5ea6d4a9306a69266aed9c76a40ec3f8597cf  ./LICENSE
 3bbf52a9f7429d27dd4806819b38a035603ef6bd26b1c5c8407645f9d2c9d8c5  ./NOTICE.md
@@ -28,7 +28,7 @@ ba1687c890d423c15fc53709f96a06fa424653bc3735bee29969e45628cf7778  ./desk/migrati
 d4bceb8d63b1d109ff95c2f5daf774859a8c79cff562cdfd3aae91ccc17e7b25  ./desk/migrations/005.sql
 6910a33ed5af47e244e962f827ebe65364e91457414ab32f157e96a9b398afcf  ./desk/migrations/006.sql
 b17b480d65a80911d6b36c1bb5ce7edaeaed3ad2a6ae1dafbbc1d0e0f4518384  ./desk/migrations/007.sql
-c3440d1974d1a637dc98525ef7991bee51c7c2479d5c35b8a529d040b13fe0ae  ./desk/mobile.py
+423b2bc86a5298f64af6f0942cf3a4b7d7a01c539379e1d9a17d17814bf3f317  ./desk/mobile.py
 bef7767fc0e0ef137d676a2daf6e9c9c5a5ba26dc7ce22722f4973f1d7d88040  ./desk/preview.py
 0078737752e7e5db4f1a4d7a01527a508b26356a6057bef9aee8bea7bc5a880e  ./desk/providers.py
 146c61b5bf1de20c618e2d65ba00825f2e70f09b50aad3ff7a2a4f6f3abde4e6  ./desk/requirements.txt
@@ -39,8 +39,8 @@ cd1e707aa271fa8ac5e2a61e6f23fed977dbe9f69e19e8d607aed96f8ea908ba  ./desk/run
 96475e5ef0d27c7992ed0ee0500bf2c79b395aaacbc764186f1234709c68217d  ./desk/static/check-poster.jpg
 dfa665194535e42c84fa52b2db30a9ad96022f224860e9d8358044052ed11471  ./desk/static/check.mp4
 a9ecf8defc7be329805d366e158861ccba5f87f920995c129021bf4712a31c48  ./desk/static/compose-poster.jpg
-a9019c3a8d9373ce7a7f620def5c979487d119aa132517213655c0cda4d638ba  ./desk/static/compose.css
-2cd6efaa8e23936273e9cb4bac55addf80aca53ee3f9489358e88b4d4727e567  ./desk/static/compose.js
+63acff1afbcc90c4c4f3516e1543e167e9dff820f2d17ed6fda02c984038a8e8  ./desk/static/compose.css
+617bce20f3643012db203852a86495a42ffa065cf7e5771dfdd5bcd85edf1818  ./desk/static/compose.js
 b7931910746510ac8f8004a95a138070772eb92d30dfec9f8656bd2775e43d55  ./desk/static/compose.mp4
 ac97fa1e6964866e534e0074501ac09ef8ddc5817d9fbe65e4de6cb1d540a35f  ./desk/static/connect-poster.jpg
 d2004fab3517efa80ebf03d8abdb198f6627b5e8770f42eafe4e4e91401e22d0  ./desk/static/connect.mp4
@@ -77,7 +77,7 @@ f64b445ee237e389ea0a9208d16c8dcbf6fb69e185a5ae755777976f9ae4cd4f  ./desk/static/
 f59a8e358ffa6b4a32f719cd75ee41c1d7957b90f3037ef000722e1a193a00f3  ./desk/static/wide.mp4
 f19a3f6e203a870122cf85d6d5aae71e4206406a26e10033aab88e082e5b0997  ./desk/static/workflow.mp4
 00e28c613725e430479b57ac4a3860b3d461a08eea4d2ee21c19a0f805e4db86  ./desk/templates/channels.html
-7326b270aa9746a20243004058eef09d11f239cba5da5bae6a4da1b6572c1754  ./desk/templates/desk.html
+a939881c27ee8bf5fec7c27117569aa815cd887865d6be7a97cf213516e18e46  ./desk/templates/desk.html
 3f87e8918824e27779d4fd4368a0762c07c635fe478b8efb05b4a17e28087367  ./desk/templates/destinations.html
 4839218cae9c6b95a6d680a997bef8d276f3ab04c92991194788437eb4c7ae7e  ./desk/templates/home.html
 1f6a1efb513ca327323c4034ce28fa309a8aa2d53cb0e888f032f79c7c1490d8  ./desk/templates/studio.html

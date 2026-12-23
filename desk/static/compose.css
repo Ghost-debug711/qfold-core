@@ -15,8 +15,11 @@ body[data-layout=focus] .compose #live{display:none}
 #composer.compose .chips label small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #composer.compose .chips label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--white);box-shadow:none}
 
+#moreChannels{border-style:dashed;border-radius:999px;padding:0 16px;font-weight:500}
+@media(min-width:951px){#moreChannels{display:none}}
+
 /* Caption tabs */
-#captionTabs{display:flex;gap:4px;margin:28px 0 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#captionTabs{position:relative;display:flex;gap:4px;margin:28px 0 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #captionTabs button{flex:none;display:flex;align-items:center;gap:8px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--sub);font-weight:500;transform:none}
 #captionTabs button:hover{color:var(--ink)}
 #captionTabs svg{width:18px;height:18px}
@@ -34,12 +37,32 @@ body[data-layout=focus] .compose #live{display:none}
 .useShared{margin-left:auto;border:0;background:none;padding:0 4px;color:var(--rust);text-decoration:underline;text-underline-offset:4px}
 
 /* Media */
-.compose .stage{margin-top:20px}
-.compose .stage .drop{min-height:112px;gap:24px;padding:0 24px}
-.compose .drop .sculpture{width:128px;max-height:96px;margin:0}
-.compose .upload strong{font-size:18px}
-.compose .upload small{margin-top:4px}
-.compose #preview :is(img,video){display:block;width:100%;max-height:300px;object-fit:contain}
+.compose .media{margin-top:24px}
+body #composer.compose .stage.stage{background:none;border:0;color:var(--ink);overflow:visible}
+.compose .stage .drop{flex-direction:column;justify-content:center;gap:12px;min-height:184px;margin:0;padding:24px;text-align:center;border:1.5px dashed color-mix(in srgb,var(--ink) 26%,transparent);border-radius:16px;background:var(--white)}
+.compose .upload strong{font-size:18px;letter-spacing:-.02em}
+.compose .upload small{margin-top:4px;color:var(--sub);font-size:14px}
+.compose .drop .photos{width:96px;max-width:none;height:72px;color:var(--ink);transform:none}
+.compose .photos g{fill:var(--white);stroke:currentColor;stroke-width:2;transform-box:fill-box;transform-origin:50% 100%}
+.compose .photos .film{transform:translateX(5px) rotate(7deg);color:var(--sub)}
+.compose .photos .photo{transform:translateX(-5px) rotate(-5deg)}
+.compose .photos .photo circle{fill:var(--orange);stroke:none}
+.compose .drop:is(:hover,:focus-within,:active,.drag){border-color:var(--orange)}
+.compose .drop:is(:hover,:focus-within,:active,.drag) .film{transform:translate(17px,-2px) rotate(13deg)}
+.compose .drop:is(:hover,:focus-within,:active,.drag) .photo{transform:translate(-15px,-2px) rotate(-10deg)}
+.compose .drop.drag{border-style:solid;background:color-mix(in srgb,var(--orange) 9%,var(--white))}
+.compose #preview :is(img,video){display:block;object-fit:contain;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,var(--white))}
+.compose #tools{margin:0}
+@media(min-width:951px){
+ .compose .media:has(#preview :is(img,video)){display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--white)}
+ .compose #preview :is(img,video){width:88px;height:88px;object-fit:cover}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-motion=quiet]) .compose .drop{transition:border-color .2s ease,background-color .2s ease}
+ body:not([data-motion=quiet]) .compose .photos g{transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+ body:not([data-motion=quiet]) .compose #preview :is(img,video){animation:attach .36s cubic-bezier(.2,.8,.2,1)}
+ @keyframes attach{from{opacity:0;transform:translateY(8px) scale(.98)}}
+}
 
 /* Live preview */
 #live{background:var(--white);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 12px 32px #13162212}
@@ -80,14 +103,39 @@ body[data-tab=home] #workerDown{display:none}
  #composer.compose form{grid-template-columns:minmax(0,1fr);gap:24px}
  .compose .finish{position:static}
  .compose #live{display:none}
- #composer.compose .chips label{padding:0 12px 0 10px;font-size:14px}
- .compose .stage .drop{padding:0 16px;gap:16px}
- .compose .drop .sculpture{width:96px}
 }
 @media(prefers-reduced-motion:no-preference){
  body:not([data-motion=quiet]) #live{transition:box-shadow .2s ease}
  body:not([data-motion=quiet]) #captionTabs button{transition:color .16s,border-color .16s}
 }
-@media(min-width:951px){body:not([data-layout=focus]) .compose #preview :is(img,video){max-height:180px}}
 /* Opening a tab by its link must not scroll the warning behind the header. */
 main>section{scroll-margin-top:100vh}
+
+/* Phones: one step at a time, with room between steps. */
+@media(max-width:950px){
+ #composer .heading{margin-bottom:24px}
+ #composer.compose form{gap:32px}
+ #composer.compose .chips label{min-height:48px;padding:0 16px 0 12px;font-size:15px}
+ #composer.compose .chips:not(.all) label:not(:has(:checked)){display:none}
+ #moreChannels{min-height:48px;font-size:15px}
+ #composer.compose .chips.all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #composer.compose .chips.all label{justify-content:flex-start;padding:0 16px;border-radius:14px}
+ .chips.all #moreChannels{grid-column:1/-1;border-style:solid;border-color:var(--ink);border-radius:14px}
+ #captionTabs{margin-top:32px}
+ #captionTabs button{min-width:48px;min-height:48px;justify-content:center;font-size:15px}
+ #captionTabs button:has(svg):not([aria-selected=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #captionTabs svg{width:22px;height:22px}
+ #composer.compose .cap{padding-top:20px}
+ #composer.compose .cap>textarea{min-height:152px;font-size:17px}
+ .compose .media{margin-top:32px}
+ .compose .stage .drop{min-height:200px}
+ .compose #preview :is(img,video){width:100%;max-height:420px}
+ .compose #tools{margin-top:12px}
+ .compose .quickTimes{margin-top:16px}
+ .compose .quickTimes button{min-height:48px}
+ .compose .when input{min-height:52px}
+ .compose .when .primary{margin-top:32px;min-height:56px}
+ #queue .calendar{margin-bottom:20px}
+ #queue #entries article{padding:20px;margin-bottom:20px;border-radius:16px}
+ #queue .result,#queue .actions{margin-top:20px;padding-top:20px}
+}

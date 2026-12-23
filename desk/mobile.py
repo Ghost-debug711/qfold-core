@@ -181,6 +181,8 @@ with tempfile.TemporaryDirectory() as folder:
             page.wait_for_selector(".bridge:has-text('No key issued')")
             page.click('nav a[href="#overview"]')
             page.click('.new')
+            assert not page.is_visible('.chips label:has(input[value=yt])')
+            page.click('#moreChannels')
             for key in ('yt','pin','sub'):
                 page.click(f'.chips label:has(input[value={key}])')
             page.fill('#caption_all', 'First words')
