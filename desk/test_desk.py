@@ -1298,3 +1298,61 @@ def test_retry_failed_delivery():
     assert copy["state"] == "draft" and copy["p"] == "ig" and copy["caption"] == "Frame"
     assert second["state"] == "scheduled" and len(rows()) == 3
     assert post(f"/retry/{old[0]['id']}").status_code == 409
+
+
+def test_late_posts_wait_for_the_owner():
+    sample("threads", "tt")
+    with db() as c:
+        c.execute("update posts set due=?", (now() - 1600,))
+    finish()
+    advance(200)  # Past 30 minutes, but already under way.
+    finish()
+    assert rows()[0]["state"] == "published"  # Within 30 minutes.
+    sample_id = len(rows())
+    due = web.local(now() + 120, "%Y-%m-%dT%H:%M")
+    post("/draft", to=["threads", "li", "sub"], threads="a", li="b", sub="c", due=due)
+    id = rows()[-1]["post"]
+    post(f"/post/{id}/schedule", revision=0)
+    advance(4000)
+    for _ in range(6):
+        w.tick()
+    jobs = {j["p"]: j for j in rows()[sample_id:]}
+    assert jobs["threads"]["state"] == jobs["li"]["state"] == "late"
+    assert jobs["sub"]["state"] == "manual"  # A reminder is still useful.
+    page = client.get("/").text
+    assert "Missed its time" in page and "Post now" in page
+    post(f"/late/{jobs['threads']['id']}")
+    finish()
+    advance(40)
+    finish()
+    assert [j for j in rows() if j["id"] == jobs["threads"]["id"]][0]["state"] == "published"
+    assert post(f"/late/{jobs['threads']['id']}").status_code == 409
+    post(f"/retry/{jobs['li']['id']}")
+    assert rows()[-1]["p"] == "li" and rows()[-1]["state"] == "draft"
+
+
+def test_late_permission_expires_and_uploads_are_dropped():
+    sample("threads")
+    advance(4000)
+    w.tick()
+    j = rows()[0]
+    post(f"/late/{j['id']}")
+    advance(1900)  # The worker was down again.
+    w.tick()
+    assert rows()[0]["state"] == "late"
+    with db() as c:
+        c.execute("update jobs set state='ready',container='old',next=?,lease=0", (now() - 1900,))
+    w.tick()
+    assert rows()[0]["state"] == "late" and rows()[0]["container"] is None
+
+
+def test_worker_warning():
+    with db() as c:
+        c.execute("delete from heartbeat")
+    assert client.get("/worker").json == {"alive": False}
+    assert 'id="workerDown" role="alert" >' in client.get("/").text
+    w.beat()
+    assert client.get("/worker").json == {"alive": True}
+    assert 'id="workerDown" role="alert" hidden>' in client.get("/").text
+    advance(121)
+    assert client.get("/worker").json == {"alive": False}

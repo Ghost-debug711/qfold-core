@@ -20,7 +20,7 @@ python3 -m venv .venv
 
 Set a new passphrase when prompted. Open http://127.0.0.1:8000 exactly. Use the foreground web process and a separate terminal for the worker if preferred. Stop the worker too when finished. init.py exclusively creates the private, shell-sourced .env with a salted owner hash and independent keys. Never source an untrusted file. Quote provider secrets with single quotes. Never commit secrets or state. The Git allow-list intentionally ignores unrecognized files.
 
-Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Enter separate captions or choose **Copy to empty captions** below a filled one. Only selected, empty fields get a copy. Use a **Tomorrow in Lagos** shortcut or pick a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
+Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Write once under **All channels**, then open a channel's tab to give it its own caption. A red dot marks a channel that still needs something, and the preview updates as you type. Use a **Tomorrow in Lagos** shortcut or pick a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
 
 ## Local verification
 
@@ -55,7 +55,7 @@ sudo sed -i 's/^PUBLISH=.*/PUBLISH=live/' /opt/desk/.env
 sudo systemctl restart desk@web desk@worker
 ```
 
-To stop publishing, run `sudo systemctl stop desk@worker`. Overdue posts go out when it starts again, so cancel any you no longer want first.
+To stop publishing, run `sudo systemctl stop desk@worker`. Posts up to 30 minutes late go out when it starts again. Later ones are held as **Missed its time** in Planner, where you choose **Post now**, **Reschedule** or **Cancel**. Posts you finish by hand still show their reminder. The website shows a warning when the worker has been silent for two minutes.
 
 ### Back up to Supabase
 
@@ -217,7 +217,7 @@ Run `.venv/bin/python preview.py` from the project directory to regenerate the s
 
 ## Personalize and manage conversations
 
-Open Inbox → Personalize or use the shortcut in Overview. Choose Sunset, Iris, Lagoon, Lime, Rose or Sky. Roomy is the original split desktop view. Compact reduces spacing and Focus separates Compose and Planner. Switch off workspace motion to remove animated controls. System, Light and Dark stay per browser. The signed-in preferences, saved phrases and alert assignments are stored in the owner's SQLite database. The standalone preview at `#inbox/style` uses example comments and browser storage only. Avoid entering private text in the demo.
+Open Inbox → Personalize or use the shortcut in Overview. Choose Sunset, Iris, Lagoon, Lime, Rose or Sky. Roomy shows a live preview beside the composer. Compact reduces spacing and No preview hides the live preview. Switch off workspace motion to remove animated controls. System, Light and Dark stay per browser. The signed-in preferences, saved phrases and alert assignments are stored in the owner's SQLite database. The standalone preview at `#inbox/style` uses example comments and browser storage only. Avoid entering private text in the demo.
 
 Under Alerts, assign Pip, Orbit, Bloom or Off for new comments, agent activity, successful deliveries, issues and TikTok handoffs. Tap a character for a sample alert. These are in-app notifications. While the workspace is open, the latest new enabled alert appears on refresh every 25 seconds. Recent history is limited to 80 events before filtering. This does not enable push, change MCP permissions or send messages to an external agent.
 

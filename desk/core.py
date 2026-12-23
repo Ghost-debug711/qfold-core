@@ -153,6 +153,15 @@ class Settings:
 env = Settings()
 
 
+LATE = 1800  # A post later than this waits for the owner.
+
+
+def worker_alive():
+    with db() as c:
+        row = c.execute("select at from heartbeat").fetchone()
+    return bool(row and row[0] > now() - 120)
+
+
 def url(asset):
     return origin + "/fetch/" + signer.dumps([asset, now() + 7200])
 

@@ -138,13 +138,13 @@ def restore(source, target):
             """update jobs set state='draft',target=null,container=null,lease=0,tries=0,
             note='Restored. Check that this was not already posted.'
             where post not in (select post from jobs where state not in
-            ('draft','scheduled','reconnect','processing','ready','manual'))
+            ('draft','scheduled','reconnect','processing','ready','manual','late'))
             and state!='draft'"""
         )
         c.execute(
             """update jobs set state='review',lease=0,
             note='Restored. Check the profile before posting again.'
-            where state in ('scheduled','reconnect','processing','ready','manual','sending','checking','linking')"""
+            where state in ('scheduled','reconnect','processing','ready','manual','late','sending','checking','linking')"""
         )
         c.execute("delete from agent")
     c.close()

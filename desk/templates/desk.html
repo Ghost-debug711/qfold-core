@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css"><link rel="stylesheet" href="/static/studio.css">{% if not login %}<script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"><link rel="stylesheet" href="/static/welcome.css"><script defer src="/static/welcome.js"></script></head><body {% if login %}data-tab="home"{% endif %}>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><script defer src="/static/compose.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css"><link rel="stylesheet" href="/static/studio.css">{% if not login %}<script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"><link rel="stylesheet" href="/static/compose.css"><link rel="stylesheet" href="/static/welcome.css"><script defer src="/static/welcome.js"></script></head><body {% if login %}data-tab="home"{% endif %}>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro appearance() %}
@@ -59,6 +59,7 @@
 {% if login %}
 <dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold</button></form></div></dialog>
 {% else %}
+<p id="workerDown" role="alert" {{'hidden' if alive}}><strong>Worker is not running.</strong> Scheduled posts won’t go out until it starts. On the server, run <code>sudo systemctl restart desk@worker</code>.</p>
 <main>
 <section id="overview">
  <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1><a class="personal" href="#inbox/style">Personalize workspace</a></div><a class="new" href="#composer"><span>+</span> New post</a></div>
@@ -87,23 +88,32 @@
  </div>
  <p class="foot">{{'Dry run · Simulated deliveries.' if not live else 'Live publishing.'}} Each destination counts once, grouped by scheduled date in Lagos. Workspace totals count posts.</p>
 </section>
-<section id="composer">
-<div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><button id="review" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button></div>
-<form action="/draft" method="post" enctype="multipart/form-data" class="panel">
+<section id="composer" class="compose">
+<div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><button id="review" type="button">Preview</button></div>
+<form action="/draft" method="post" enctype="multipart/form-data">
 {% if edit %}{{revision(edit)}}<input type="hidden" name="id" value="{{edit.id}}">{% else %}{{csrf()}}{% endif %}
+<div class="write">
+{% include 'destinations.html' %}
 <div class="stage">
 <label class="drop">
 {{sculpture()}}
-<div class="upload"><strong>Choose media</strong><span>or drop a file here</span><small>JPEG, PNG · 8 MB<br>MP4 · 300 MB</small></div>
+<div class="upload"><strong>Add a photo or video</strong><small>JPEG or PNG up to 8 MB, MP4 up to 300 MB</small></div>
 <input type="file" name="file" aria-label="Choose media" accept=".jpg,.jpeg,.png,.mp4"></label>
 <div id="preview">{% if edit and edit.asset %}{% if media(edit.asset)=='VIDEO' %}<video controls src="/asset/{{edit.asset}}" playsinline></video>{% else %}<img alt="Post preview" src="/asset/{{edit.asset}}">{% endif %}<label><input name="remove" type="checkbox"> Remove media</label>{% endif %}</div>
 </div><div id="tools" hidden><span></span><button type="button" id="replace">Replace</button><button type="button" id="clear">Remove</button></div>
-{% include 'destinations.html' %}
-<label>Post time <span class="zone">Africa/Lagos · UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
-<div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow in Lagos</small>
+</div>
+<div class="finish">
+<div id="live" aria-label="Live preview" {% for p,a in accounts.items() %}data-{{p}}="{{a.handle}}" {% endfor %}>
+<div class="who"><i></i><div><strong></strong><small></small></div></div>
+<b></b><p></p><div class="shot"></div>
+</div>
+<div class="when">
+<label>Post time <span class="zone">Lagos, UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
+<div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow</small>
 {% for time in ['09:00','13:00','20:00'] %}<button type="button" data-tomorrow="{{time}}">{{time}}</button>{% endfor %}</div>
 <button class="primary">{{'Return to draft' if edit else 'Save draft'}}</button>
 {% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
+</div></div>
 </form></section>
 <dialog id="proof"><div class="heading"><h2>Post preview</h2><form method="dialog"><button>Close</button></form></div>
 <select aria-label="Preview destination"></select><div id="sample"></div><strong id="extraProof"></strong><p></p><small></small></dialog>
@@ -127,7 +137,7 @@
 <small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
 {% if row.asset %}<a href="/asset/{{row.asset}}">View media</a>{% endif %}
-{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in connectors else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
+{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in connectors else 'Published · fetching link' if j.state=='linking' else 'Missed its time' if j.state=='late' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
 {% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
 {% if j.p=='yt' %}<small>{{row.options.get('yt_title','Untitled')}} · {{row.options.get('yt_visibility','Choose visibility')}} · {{'For kids' if row.options.get('yt_audience')=='yes' else 'General audience' if row.options.get('yt_audience')=='no' else 'Choose audience'}}</small>
 {% elif j.p=='pin' %}<small>{{row.options.get('pin_title','')}} · Board {{row.options.get('pin_board','')}} {{row.options.get('pin_link','')}}</small>{% endif %}
@@ -137,6 +147,7 @@
 {% if j.state=='draft' and j.p in manual %}<small>Manual handoff</small>{% endif %}
 {% if j.p in extra %}<small>{{accounts[j.p].handle if live and j.p in accounts and (not j.target or j.target==accounts[j.p].uid) else 'Simulation' if not live else 'Check connection'}}</small>{% endif %}
 {% if j.note %}<em>{{j.note}}</em>{% endif %}
+{% if j.state=='late' %}<div class="choices"><form method="post" action="/late/{{j.id}}">{{csrf()}}<button class="primary">Post now</button></form><form method="post" action="/retry/{{j.id}}">{{csrf()}}<button>Reschedule</button></form>{% if not row.editable %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}</div>{% endif %}
 {% if j.state=='failed' %}<form method="post" action="/retry/{{j.id}}">{{csrf()}}<button>Edit and try again</button></form>{% endif %}
 {% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
 {% if j.link %}<a href="{{j.link}}" rel="noreferrer">View post</a>{% endif %}

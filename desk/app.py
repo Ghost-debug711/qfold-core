@@ -260,7 +260,7 @@ def getpost(c, id):
         caps={j["p"]: j["caption"] for j in jobs},
         editable=all(
             j["state"]
-            in ("draft", "scheduled", "reconnect", "processing", "ready", "manual")
+            in ("draft", "scheduled", "reconnect", "processing", "ready", "manual", "late")
             and j["lease"] <= now()
             for j in jobs
         ),
@@ -289,6 +289,7 @@ def home():
         live=live,
         names=names,
         extra=extra,
+        alive=worker_alive(),
         backup_on=backup.configured(),
         backup_status=backup.status(),
         connectors=connectors,
@@ -402,11 +403,29 @@ def manual(id):
     return redirect("/#queue")
 
 
+@app.post("/late/<int:id>")
+def post_late(id):
+    """The owner still wants this one. Allow it for another 30 minutes."""
+    with db() as c:
+        if not c.execute(
+            "update jobs set state='scheduled',next=?,note='' where id=? and state='late'",
+            (now(), id),
+        ).rowcount:
+            abort(409)
+        c.execute("insert or replace into late_ok values(?,?)", (id, now() + LATE))
+    return redirect("/#queue")
+
+
+@app.get("/worker")
+def worker_status():
+    return {"alive": worker_alive()}
+
+
 @app.post("/retry/<int:id>")
 def retry(id):
-    """Copy one failed delivery to a new draft. Failed means it was never accepted."""
+    """Copy one failed or missed delivery to a new draft. Neither was ever accepted."""
     with db() as c:
-        j = c.execute("select * from jobs where id=? and state='failed'", (id,)).fetchone()
+        j = c.execute("select * from jobs where id=? and state in ('failed','late')", (id,)).fetchone()
         if not j:
             abort(409)
         fresh = c.execute(
@@ -421,7 +440,7 @@ def retry(id):
         )
         c.execute(
             "update jobs set state='cancelled',note=? where id=?",
-            (f"Failed. Copied to #{fresh:03d}. " + (j["note"] or ""), id),
+            (("Failed" if j["state"] == "failed" else "Missed its time") + f". Copied to #{fresh:03d}. " + (j["note"] or ""), id),
         )
     return redirect(f"/?edit={fresh}#composer")
 
@@ -431,7 +450,7 @@ def stop(id):
     with db() as c:
         if not c.execute(
             """update jobs set state='cancelled',note='' where id=?
-          and state in ('reconnect','scheduled','processing','ready','manual') and lease<=? and remote is null""",
+          and state in ('reconnect','scheduled','processing','ready','manual','late') and lease<=? and remote is null""",
             (id, now()),
         ).rowcount:
             abort(409)

@@ -84,7 +84,7 @@ if(document.getElementById('overview')){
     axis.append(tag)
    }
   })
-  const match=(post,type)=>post.jobs.some(j=>type==='attention'?['failed','manual','review','reconnect'].includes(j.dataset.state):type===j.dataset.state)
+  const match=(post,type)=>post.jobs.some(j=>type==='attention'?['failed','manual','review','reconnect','late'].includes(j.dataset.state):type===j.dataset.state)
   for(const stat of document.querySelectorAll('.stat'))count(stat.querySelector('b'),posts.filter(p=>match(p,stat.dataset.filter)).length)
   const list=get('upcoming')
   list.replaceChildren()

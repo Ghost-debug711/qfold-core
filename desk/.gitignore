@@ -56,6 +56,8 @@
 !channels.py
 !backup.py
 !static/channels.css
+!static/compose.css
+!static/compose.js
 !templates/destinations.html
 !templates/channels.html
 !check_channels.py

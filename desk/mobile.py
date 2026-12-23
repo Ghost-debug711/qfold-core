@@ -183,15 +183,20 @@ with tempfile.TemporaryDirectory() as folder:
             page.click('.new')
             for key in ('yt','pin','sub'):
                 page.click(f'.chips label:has(input[value={key}])')
-            page.fill('#caption_ig', 'Base caption')
+            page.fill('#caption_all', 'First words')
+            page.click('#tab_threads')
             page.fill('#caption_threads', 'Keep this version')
-            page.click('#ig .fillCaptions')
+            page.click('#tab_all')
+            page.fill('#caption_all', 'Base caption')
+            assert 'Threads' in page.inner_text('#sharedHint')
             assert page.input_value('#caption_yt') == 'Base caption'
             assert page.input_value('#caption_threads') == 'Keep this version'
             assert page.input_value('#caption_fb') == ''
-            assert page.inner_text('#yt output').startswith('12 /')
+            assert page.text_content('#yt output').startswith('12 /')
+            page.click('#tab_yt')
             page.fill('[name=yt_title]', 'Test reel')
             page.select_option('[name=yt_audience]', 'no')
+            page.click('#tab_pin')
             page.fill('[name=pin_board]', '2345')
             page.click('#review')
             page.select_option('#proof select','yt')
@@ -203,7 +208,9 @@ with tempfile.TemporaryDirectory() as folder:
             page.click('#proof button')
             for key in ('yt','pin','sub'):
                 page.click(f'.chips label:has(input[value={key}])')
+            page.click('#tab_ig')
             page.fill("[name=ig]", "A study in light.")
+            page.click('#tab_threads')
             page.fill("[name=threads]", "What catches your eye first?")
             page.locator("#composer h1").click()
             page.wait_for_timeout(1100)
@@ -230,6 +237,7 @@ with tempfile.TemporaryDirectory() as folder:
             page.click("#reset")
             page.click("nav a[href='#composer']")
             assert page.input_value("[name=ig]")=="A study in light."
+            page.wait_for_timeout(300)  # Changing tabs returns to the top first.
             page.locator("#composer .primary").evaluate("b=>b.scrollIntoView({block:'center'})")
             page.wait_for_timeout(500)
             assert page.evaluate("document.querySelector('#composer .primary').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top")

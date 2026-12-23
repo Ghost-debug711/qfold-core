@@ -8,6 +8,26 @@ def handoff(j):
     )
 
 
+def too_late(j):
+    """Nothing is published yet and the worker missed its moment by too long.
+
+    Once started, count from the next planned step. A slow upload is not late."""
+    if j["state"] not in ("scheduled", "processing", "ready"):
+        return False
+    expected = j.get("due" if j["state"] == "scheduled" else "next")
+    if not expected or expected >= now() - LATE:
+        return False
+    with db() as c:
+        return not c.execute(
+            "select 1 from late_ok where job=? and until>?", (j["id"], now())
+        ).fetchone()
+
+
+def beat():
+    with db() as c:
+        c.execute("insert or replace into heartbeat values(1,?)", (now(),))
+
+
 def claim():
     with db() as c:
         j = c.execute(
@@ -43,6 +63,16 @@ def run(j):
     p, s = j["p"], j["state"]
     if handoff(j):
         return save(j, "manual")
+    if too_late(j):
+        # Unpublished uploads are dropped, because provider upload sessions expire.
+        return save(
+            j,
+            "late",
+            "More than 30 minutes past its time, so it was not posted.",
+            container=None,
+            started=None,
+            tries=0,
+        )
     if p in connectors:
         return channels.run(j, save)
     checking = s in ("sending", "checking")
@@ -234,9 +264,23 @@ if __name__ == "__main__":
     threading.Thread(target=conversation.loop, daemon=True).start()
     threading.Thread(target=channels.notify_loop, daemon=True).start()
     threading.Thread(target=backup.loop, daemon=True).start()
+    progress = [now()]
+
+    def pulse():
+        # A long upload is still progress. A stuck loop is not.
+        while True:
+            try:
+                if now() - progress[0] < 1000:
+                    beat()
+            except Exception:
+                pass
+            time.sleep(15)
+
+    threading.Thread(target=pulse, daemon=True).start()
     renewal = 0
     refresh_extra = 0
     while True:
+        progress[0] = now()
         if now() >= refresh_extra:
             channels.renew()
             if live:
