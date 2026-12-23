@@ -57,11 +57,11 @@
 {% include 'home.html' %}
 {% include 'welcome.html' %}
 {% if login %}
-<dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold →</button></form></div></dialog>
+<dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold</button></form></div></dialog>
 {% else %}
 <main>
 <section id="overview">
- <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1><a class="personal" href="#inbox/style">Personalize workspace {{mark("arrow")}}</a></div><a class="new" href="#composer"><span>+</span> New post</a></div>
+ <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1><a class="personal" href="#inbox/style">Personalize workspace</a></div><a class="new" href="#composer"><span>+</span> New post</a></div>
  <div class="board">
   <div class="activity">
    <div class="row"><h2>Publishing activity</h2><select id="range" aria-label="Date range"><option value="7">Last 7 days</option><option value="28">Last 28 days</option><option value="-7">Next 7 days</option></select></div>
@@ -81,7 +81,7 @@
   </div>
  </div>
  <div class="ops">
-  <div class="work"><div class="row"><h2>Up next</h2><a href="#queue" data-filter="scheduled">Open planner {{mark("arrow")}}</a></div><div id="upcoming"></div></div>
+  <div class="work"><div class="row"><h2>Up next</h2><a href="#queue" data-filter="scheduled">Open planner</a></div><div id="upcoming"></div></div>
   <div class="work"><h2>Workspace</h2>
   {% for key,title in [('draft','Drafts'),('attention','Needs attention'),('scheduled','Scheduled')] %}<a class="stat" data-filter="{{key}}" href="#queue">{{title}}<b>0</b>{{mark("arrow")}}</a>{% endfor %}</div>
  </div>
@@ -102,7 +102,7 @@
 <label>Post time <span class="zone">Africa/Lagos · UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
 <div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow in Lagos</small>
 {% for time in ['09:00','13:00','20:00'] %}<button type="button" data-tomorrow="{{time}}">{{time}}</button>{% endfor %}</div>
-<button class="primary">{{'Return to draft' if edit else 'Save draft'}} →</button>
+<button class="primary">{{'Return to draft' if edit else 'Save draft'}}</button>
 {% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
 </form></section>
 <dialog id="proof"><div class="heading"><h2>Post preview</h2><form method="dialog"><button>Close</button></form></div>
@@ -126,7 +126,7 @@
 <div class="dateline">{{local(row.due,'%a, %d %b %Y')}}</div>
 <small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
-{% if row.asset %}<a href="/asset/{{row.asset}}">View media →</a>{% endif %}
+{% if row.asset %}<a href="/asset/{{row.asset}}">View media</a>{% endif %}
 {% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in connectors else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
 {% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
 {% if j.p=='yt' %}<small>{{row.options.get('yt_title','Untitled')}} · {{row.options.get('yt_visibility','Choose visibility')}} · {{'For kids' if row.options.get('yt_audience')=='yes' else 'General audience' if row.options.get('yt_audience')=='no' else 'Choose audience'}}</small>
@@ -137,6 +137,7 @@
 {% if j.state=='draft' and j.p in manual %}<small>Manual handoff</small>{% endif %}
 {% if j.p in extra %}<small>{{accounts[j.p].handle if live and j.p in accounts and (not j.target or j.target==accounts[j.p].uid) else 'Simulation' if not live else 'Check connection'}}</small>{% endif %}
 {% if j.note %}<em>{{j.note}}</em>{% endif %}
+{% if j.state=='failed' %}<form method="post" action="/retry/{{j.id}}">{{csrf()}}<button>Edit and try again</button></form>{% endif %}
 {% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
 {% if j.link %}<a href="{{j.link}}" rel="noreferrer">View post</a>{% endif %}
 {% if j.state=='manual' %}<button type="button" class="copy">Copy caption</button> {% if row.asset %}<a href="/asset/{{row.asset}}?download">Download {{media(row.asset)|lower}}</a>{% endif %}
@@ -174,8 +175,23 @@
 </details>
 {% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
 {% endif %}</div>{% endfor %}
-</div></section><section id="agent">
- <div class="topline"><div><p>Model Context Protocol · Streamable HTTP</p><h1>Connect an agent</h1><a href="#inbox/alerts" class="personal">Set up alerts {{mark("arrow")}}</a></div><a href="/#agent" id="checkAgent">Refresh status</a></div>
+</div>
+<div class="panel" id="backup"><h2>Backup</h2>
+{% if backup_on %}<p>{% if backup_status and backup_status.saved %}Last saved {{local(backup_status.saved)}} WAT. Runs daily.{% else %}No backup saved yet.{% endif %}</p>
+{% if backup_status and backup_status.note %}<p role="alert" class="problem">{{backup_status.note}}</p>{% endif %}
+<form method="post" action="/backup/now">{{csrf()}}<button>Back up now</button></form>
+{% else %}<p>Save an encrypted copy of your posts, accounts and settings to your own Supabase project every day. Photos and videos are not included.</p>{% endif %}
+<details><summary>{{'Change setup' if backup_on else 'Set up'}}</summary>
+<p>In Supabase, copy the project URL and the secret key from the project's API settings. QFold creates a private bucket named qfold-backups.</p>
+<p>Keep a copy of the server's .env file in a password manager. Without its TOKEN_KEY, nobody can open a backup, including you.</p>
+<form class="setupForm" method="post" action="/backup/setup" autocomplete="off">{{csrf()}}
+<label>Project URL<input name="SB_URL" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved('SB_URL') else 'https://your-project.supabase.co'}}"></label>
+<label>Secret key<input name="SB_KEY" type="password" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved('SB_KEY')}}"></label>
+<button>Save and back up</button></form>
+{% if backup_on %}<form method="post" action="/backup/off">{{csrf()}}<button>Turn off backups</button></form>{% endif %}
+</details></div>
+</section><section id="agent">
+ <div class="topline"><div><p>Model Context Protocol · Streamable HTTP</p><h1>Connect an agent</h1><a href="#inbox/alerts" class="personal">Set up alerts</a></div><a href="/#agent" id="checkAgent">Refresh status</a></div>
  <div class="pair">
   <div>
    <div class="bridge">

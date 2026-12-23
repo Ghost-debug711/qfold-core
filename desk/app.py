@@ -14,7 +14,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from providers import *
 from validation import validate, prepare, tiktok_privacy
-import logging, hmac, channels, json
+import logging, hmac, channels, json, backup
 
 logging.disable(logging.CRITICAL)
 app = Flask(__name__)
@@ -139,6 +139,8 @@ patterns = {
     "FB_PAGE_ID": r"[0-9]{1,30}",
     "TG_CHANNEL": r"@[A-Za-z0-9_]{4,32}|-?[0-9]{1,20}",
     "X_ENABLED": r"yes",
+    "SB_URL": r"https://[a-z0-9-]{1,63}\.supabase\.co",
+    "SB_KEY": r"sb_secret_[A-Za-z0-9_-]{8,500}|eyJ[A-Za-z0-9._-]{20,2000}",
 }
 
 
@@ -169,6 +171,34 @@ def setup(p):
         flash(names[p] + " still needs " + ", ".join(missing) + ".")
         return redirect("/#connections")
     return connect(p)
+
+
+@app.post("/backup/<action>")
+def backups(action):
+    keys = ["SB_URL", "SB_KEY"]
+    if action == "off":
+        with db() as c:
+            c.executemany("delete from credentials where k=?", [(k,) for k in keys])
+        flash("Backups are off. Existing copies stay in Supabase.")
+        return redirect("/#connections")
+    if action == "setup":
+        fresh = {k: request.form.get(k, "").strip().rstrip("/") for k in keys}
+        fresh = {k: v for k, v in fresh.items() if v}
+        if not all(re.fullmatch(patterns[k], v) for k, v in fresh.items()):
+            flash("Use your project URL and its secret key, not the publishable key.")
+            return redirect("/#connections")
+        with db() as c:
+            c.executemany(
+                "insert or replace into credentials values(?,?)",
+                [(k, cipher.encrypt(v.encode())) for k, v in fresh.items()],
+            )
+    elif action != "now":
+        abort(404)
+    if not backup.configured():
+        flash("Backups need both the project URL and the secret key.")
+    else:
+        flash(backup.save() or "Backup saved to Supabase.")
+    return redirect("/#connections")
 
 
 @app.get("/callback/<p>")
@@ -259,6 +289,8 @@ def home():
         live=live,
         names=names,
         extra=extra,
+        backup_on=backup.configured(),
+        backup_status=backup.status(),
         connectors=connectors,
         manual=[p for p in names if not automatic(p, accounts.get(p))],
         setup_keys=setup_keys,
@@ -368,6 +400,30 @@ def manual(id):
         ).rowcount:
             abort(409)
     return redirect("/#queue")
+
+
+@app.post("/retry/<int:id>")
+def retry(id):
+    """Copy one failed delivery to a new draft. Failed means it was never accepted."""
+    with db() as c:
+        j = c.execute("select * from jobs where id=? and state='failed'", (id,)).fetchone()
+        if not j:
+            abort(409)
+        fresh = c.execute(
+            "insert into posts(asset) select asset from posts where id=?", (j["post"],)
+        ).lastrowid
+        c.execute(
+            "insert into jobs(post,p,caption) values(?,?,?)", (fresh, j["p"], j["caption"])
+        )
+        c.execute(
+            "insert into post_options select ?,settings from post_options where post=?",
+            (fresh, j["post"]),
+        )
+        c.execute(
+            "update jobs set state='cancelled',note=? where id=?",
+            (f"Failed. Copied to #{fresh:03d}. " + (j["note"] or ""), id),
+        )
+    return redirect(f"/?edit={fresh}#composer")
 
 
 @app.post("/stop/<int:id>")

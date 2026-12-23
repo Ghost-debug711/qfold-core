@@ -57,6 +57,26 @@ sudo systemctl restart desk@web desk@worker
 
 To stop publishing, run `sudo systemctl stop desk@worker`. Overdue posts go out when it starts again, so cancel any you no longer want first.
 
+### Back up to Supabase
+
+In **Accounts → Backup → Set up**, enter a Supabase project URL and its secret key. The worker then saves an encrypted copy of the database every day to a private `qfold-backups` bucket: seven daily copies and one per month. It refuses to use a public bucket. Photos and videos are not included, and the free plan's 50 MB file limit applies.
+
+Store `/opt/desk/.env` in a password manager. A backup cannot be opened without its TOKEN_KEY.
+
+To restore, put the same `.env` back, install QFold, download a file from the bucket to `/opt/desk/state/restore.qfold` and run:
+
+```sh
+sudo systemctl stop desk@web desk@worker
+sudo chown desk: /opt/desk/state/restore.qfold
+sudo -u desk /opt/desk/run restore state/restore.qfold state/restored.db
+sudo -u desk mkdir -p /opt/desk/state/old
+sudo -u desk sh -c 'mv /opt/desk/state/live/desk.db* /opt/desk/state/old/'
+sudo -u desk mv /opt/desk/state/restored.db /opt/desk/state/live/desk.db
+sudo systemctl start desk@web desk@worker
+```
+
+Use `dry` instead of `live` for a dry-run backup. Restored posts never publish by themselves: unfinished ones return to draft or need review, because they may have gone out after the backup. Agent keys are removed.
+
 ### Manual steps
 
 The script covers steps 1 to 3 below.

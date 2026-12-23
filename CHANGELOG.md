@@ -6,6 +6,9 @@
 - Provider settings can be saved, encrypted, from Accounts without editing `.env` or restarting.
 - X access renews automatically, so posts scheduled more than two hours ahead no longer need a reconnect.
 - `desk/install.sh` installs or updates QFold on an Ubuntu 24.04 server with HTTPS and both services.
+- Daily encrypted database backups to a private Supabase bucket, with a restore command that never republishes by itself.
+- Failed deliveries have **Edit and try again**, which copies them to a new draft.
+- Tidier interface: even channel buttons, clearer Planner spacing, fewer text and corner sizes, larger small text and fewer arrows.
 - Agents still cannot publish to TikTok directly.
 
 New connectors were tested with mocked provider responses only. Live delivery is unverified.

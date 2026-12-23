@@ -229,10 +229,11 @@ def maintain():
 
 
 if __name__ == "__main__":
-    import threading, conversation
+    import threading, conversation, backup
 
     threading.Thread(target=conversation.loop, daemon=True).start()
     threading.Thread(target=channels.notify_loop, daemon=True).start()
+    threading.Thread(target=backup.loop, daemon=True).start()
     renewal = 0
     refresh_extra = 0
     while True:

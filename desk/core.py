@@ -129,7 +129,7 @@ with db() as c:
 class Settings:
     """Provider settings saved in Accounts, falling back to the environment."""
 
-    allowed = frozenset(k for p in names for k in setup_keys(p))
+    allowed = frozenset(k for p in names for k in setup_keys(p)) | {"SB_URL", "SB_KEY"}
 
     def get(self, k, default=None):
         if k in self.allowed:

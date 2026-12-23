@@ -1196,3 +1196,105 @@ def test_x_renewal(monkeypatch):
     monkeypatch.setattr(pr, "call", refuse)
     pr.renew_x()
     assert current()["expires"] == 0
+
+
+@pytest.fixture
+def supabase(monkeypatch):
+    import backup
+    from types import SimpleNamespace
+
+    store = dict(buckets=[], files={}, status=200)
+
+    def fake(method, address, headers=None, **kw):
+        assert address.startswith("https://demo.supabase.co/storage/v1/")
+        assert headers["apikey"] == "sb_secret_abcdefgh"
+        path = address.split("/storage/v1")[1]
+        if store["status"] == 200 and method == "POST":
+            if path == "/bucket":
+                store["buckets"].append(kw["json"])
+            else:
+                assert headers["x-upsert"] == "true"
+                store["files"][path] = kw["data"]
+        return SimpleNamespace(status_code=store["status"], json=lambda: store["buckets"])
+
+    monkeypatch.setattr(backup.requests, "request", fake)
+    with db() as c:
+        c.execute("delete from backup_log")
+    yield store
+    with db() as c:
+        c.execute("delete from credentials")
+        c.execute("delete from backup_log")
+
+
+SB = dict(SB_URL="https://demo.supabase.co/", SB_KEY="sb_secret_abcdefgh")
+
+
+def test_backup_and_restore(supabase):
+    import backup, sqlite3
+
+    post("/draft", to=["threads"], threads="private caption", due=web.local(now() + 3600, "%Y-%m-%dT%H:%M"))
+    post(f"/post/{rows()[0]['post']}/schedule", revision=0)
+    post("/draft", to=["threads", "li"], threads="one", li="two")
+    with db() as c:
+        c.execute("update jobs set state='published' where caption='one'")
+        c.execute("update jobs set state='sending' where caption='two'")
+    post("/backup/setup", **SB)
+    assert supabase["buckets"][0]["public"] is False and len(supabase["files"]) == 2
+    data = list(supabase["files"].values())[0]
+    assert b"private caption" not in data
+    page = client.get("/").text
+    assert "Last saved" in page and SB["SB_KEY"] not in page
+    assert post("/backup/other").status_code == 404
+    post("/backup/off")
+    assert not backup.configured()
+    source, target = Path(tmp.name) / "b.qfold", Path(tmp.name) / "restored.db"
+    target.unlink(missing_ok=True)
+    source.write_bytes(data)
+    backup.restore(source, target)
+    c = sqlite3.connect(target)
+    states = dict(c.execute("select caption,state from jobs"))
+    c.close()
+    assert states == {"private caption": "draft", "one": "published", "two": "review"}
+    with pytest.raises(SystemExit):
+        backup.restore(source, target)
+    source.write_bytes(b"damaged")
+    with pytest.raises(SystemExit):
+        backup.restore(source, Path(tmp.name) / "other.db")
+
+
+def test_backup_schedule_and_refusals(supabase):
+    import backup
+
+    assert not backup.due()
+    post("/backup/setup", SB_URL="https://evil.example", SB_KEY=SB["SB_KEY"])
+    post("/backup/setup", SB_URL=SB["SB_URL"], SB_KEY="sb_publishable_abcdefgh")
+    assert not backup.configured()
+    supabase["buckets"].append(dict(id=backup.BUCKET, public=True))
+    post("/backup/setup", **SB)
+    assert not supabase["files"] and "public" in backup.status()["note"]
+    assert not backup.due()
+    advance(3601)
+    assert backup.due()
+    supabase["buckets"][0]["public"] = False
+    assert backup.save() == "" and not backup.due()
+    saved = backup.status()["saved"]
+    advance(86401)
+    assert backup.due()
+    supabase["status"] = 401
+    assert "key" in backup.save() and backup.status()["saved"] == saved
+
+
+def test_retry_failed_delivery():
+    sample("ig", "threads")
+    old = rows()
+    assert post(f"/retry/{old[0]['id']}").status_code == 409
+    with db() as c:
+        c.execute("update jobs set state='failed',note='Too long' where id=?", (old[0]["id"],))
+    assert "Edit and try again" in client.get("/").text
+    r = post(f"/retry/{old[0]['id']}")
+    assert client.get(r.location).status_code == 200
+    first, second, copy = rows()
+    assert first["state"] == "cancelled" and "Too long" in first["note"]
+    assert copy["state"] == "draft" and copy["p"] == "ig" and copy["caption"] == "Frame"
+    assert second["state"] == "scheduled" and len(rows()) == 3
+    assert post(f"/retry/{old[0]['id']}").status_code == 409

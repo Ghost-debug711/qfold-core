@@ -20,7 +20,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome h3{font:745 31px/1.16 var(--display);letter-spacing:-.055em;margin:0}
 #welcome :is(h1,h2) em{font:italic 1.075em/.99 Georgia,'Liberation Serif',serif;letter-spacing:-.064em;color:var(--qaccent)}
 #welcome p{font:450 clamp(17px,1.32vw,21px)/1.55 var(--sans);letter-spacing:-.024em;color:var(--qsub)}
-#welcome :is(a,button){appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:999px;color:inherit;font:620 15px/1.22 var(--sans);letter-spacing:-.022em;text-decoration:none;background:none;transition:background .18s,transform .22s,color .2s}
+#welcome :is(a,button){appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:999px;color:inherit;font:620 16px/1.22 var(--sans);letter-spacing:-.022em;text-decoration:none;background:none;transition:background .18s,transform .22s,color .2s}
 #welcome svg{flex-shrink:0}
 #welcome :is(a,button):hover{background:var(--qline);transform:translateY(-1px)}
 #welcome :is(a,button):active{transform:scale(.975)}
@@ -31,14 +31,14 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome .qglass span{opacity:.65;font-size:13px}
 [data-theme=dark] #welcome .qsolid,#welcome .qclose .qsolid{background:#ff965f;color:#241919}
 #welcome :is(.qsolid,.qglass):hover{background:#ff844d;color:#211515;transform:translateY(-3px)}
-#welcome .qbrand{display:inline-flex;align-items:center;gap:5px;font:800 26px/1 var(--display);letter-spacing:-.063em;padding:0;background:none}
+#welcome .qbrand{display:inline-flex;align-items:center;gap:5px;font:800 24px/1 var(--display);letter-spacing:-.063em;padding:0;background:none}
 .qbar,.qrow,.qactions,.qtabs,.qtoolbar,.qsectiontitle,.qfoot,.qhandle,.qchatbar,.qalert,.qplatforms,.qrequests,.qreceipt{display:flex;align-items:center;gap:10px}
 .qrow,.qsectiontitle,.qmeta,.qfoot{justify-content:space-between}
 #welcome [id^=q-]{scroll-margin-top:105px}
 .qbar{position:fixed;z-index:12;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(1050px,92vw);padding:8px 9px 8px 24px;color:var(--qink);background:color-mix(in srgb,var(--qpaper) 88%,transparent);backdrop-filter:blur(18px);border-radius:42px;border:1px solid #ffffff60;box-shadow:0 6px 32px #32122312}
 #qlinks{display:flex;gap:0;margin:auto}
 #welcome #qlinks button{padding-inline:15px}
-#welcome .qbar .qsolid{min-height:44px;font-size:15px;padding-inline:20px}
+#welcome .qbar .qsolid{min-height:44px;font-size:16px;padding-inline:20px}
 #welcome .qmenu{display:none}
 #welcome .appearance{width:43px;color:inherit;background:none}
 #welcome .appearance select{width:100%;opacity:0;padding:0}
@@ -47,8 +47,8 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome .qlead p{margin:26px auto 27px;max-width:625px;color:inherit;font-size:clamp(18px,1.45vw,22px);font-weight:530;line-height:1.45;letter-spacing:-.028em;text-wrap:balance}
 .qactions{flex-wrap:wrap}
 .qlead .qactions,.qclose .qactions{justify-content:center}
-.qglassframe{background:#fffaf243;padding:9px;border:1px solid #ffffff72;box-shadow:0 34px 94px -42px #150c24b0;margin:clamp(60px,9vh,114px) auto 0;border-radius:35px;width:min(994px,82%);backdrop-filter:blur(10px)}
-.qwindow{background:var(--qsurface);border-radius:26px;border:1px solid var(--qline);color:var(--qink);overflow:hidden;box-shadow:0 5px 25px #13080812}
+.qglassframe{background:#fffaf243;padding:9px;border:1px solid #ffffff72;box-shadow:0 34px 94px -42px #150c24b0;margin:clamp(60px,9vh,114px) auto 0;border-radius:32px;width:min(994px,82%);backdrop-filter:blur(10px)}
+.qwindow{background:var(--qsurface);border-radius:24px;border:1px solid var(--qline);color:var(--qink);overflow:hidden;box-shadow:0 5px 25px #13080812}
 .qtoolbar{padding:17px 32px;justify-content:space-between;border-bottom:1px solid var(--qline)}
 #welcome .qtoolbar .qbrand{font-size:22px}
 .qtoolbar .qbrand svg{width:24px;height:24px}
@@ -67,24 +67,24 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome .qplatforms button[aria-pressed=true]{background:var(--qhighlight);color:var(--qaccent);border-color:#fa9057}
 #welcome .qmeta,#welcome .qrow label{font-size:14px;color:var(--qsub);font-weight:610;display:flex;margin:0}
 #welcome .qmeta{margin-bottom:-10px}
-#welcome :is(#qcopy,#qtime){line-height:1.4;background:var(--qsoft);color:var(--qink);border:1px solid var(--qline);padding:12px;border-radius:13px;margin:0;font-size:16px;width:100%;font-family:var(--sans)}
+#welcome :is(#qcopy,#qtime){line-height:1.4;background:var(--qsoft);color:var(--qink);border:1px solid var(--qline);padding:12px;border-radius:12px;margin:0;font-size:16px;width:100%;font-family:var(--sans)}
 #welcome #qcopy{min-height:100px;resize:vertical}
 #welcome #qtime{width:auto;max-width:54%;min-height:43px;padding:8px 12px}
-#welcome .qforms .qsolid{min-height:46px;font-size:15px;padding-inline:18px}
+#welcome .qforms .qsolid{min-height:46px;font-size:16px;padding-inline:18px}
 .qnotice{font-size:13px;color:var(--qsub);margin-top:14px;line-height:1.4}
 .qnotice.bad{color:var(--red)}
 .qpreview{display:grid;place-items:center;padding:28px 12%;background:radial-gradient(ellipse at 20% 130%,#f38b5d,transparent 70%),linear-gradient(145deg,#f9e3bb,#f3b796 65%,#c2888b)}
 [data-theme=dark] .qpreview{background:linear-gradient(136deg,#674e6a,#a66655)}
-.qpost{background:var(--qsurface);width:100%;max-width:320px;overflow:hidden;border-radius:22px;box-shadow:0 18px 46px #5522072b,0 2px 2px #22091612}
-.qhandle{padding:14px 18px;font-size:15px;font-weight:640}
+.qpost{background:var(--qsurface);width:100%;max-width:320px;overflow:hidden;border-radius:20px;box-shadow:0 18px 46px #5522072b,0 2px 2px #22091612}
+.qhandle{padding:14px 18px;font-size:16px;font-weight:640}
 .qhandle img{width:32px;height:32px;object-fit:cover;border-radius:50%}
 .qhandle span{margin-left:auto;display:flex}
 .qpost>img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-#welcome .qpost p{padding:16px 18px 21px;color:var(--qink);font-size:15px;line-height:1.38;max-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;min-height:84px}
+#welcome .qpost p{padding:16px 18px 21px;color:var(--qink);font-size:16px;line-height:1.38;max-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;min-height:84px}
 #welcome .qitem{display:flex;align-items:center;gap:12px;border:1px solid var(--qline);padding:16px 14px;border-radius:16px;min-height:66px;font-size:16px;font-weight:650;justify-content:start}
 #welcome .qitem small{margin-left:auto;color:var(--qgood);font-size:14px}
 #welcome .qitem svg:last-child{transform:rotate(-90deg)}
-#welcome .qstep .qhint{font-size:17px}
+#welcome .qstep .qhint{font-size:16px}
 #welcome .qstep .qactions button{border-color:var(--qline);font-size:14px}
 .qcream{background:var(--qpaper);color:var(--qink)}
 .qwrap{width:min(1180px,88%);margin:auto;padding:clamp(75px,9.5vw,150px) 0}
@@ -99,9 +99,9 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 .qlist button[aria-expanded=true] svg,.qfaq details[open] svg{transform:rotate(180deg)}
 #welcome .qlist small{grid-column:2/4;color:var(--qsub);font-size:16px;font-weight:440;line-height:1.5;padding-top:12px}
 .qlist [aria-expanded=false] small{display:none}
-.qplayer{padding:clamp(9px,1.3vw,22px);background:#25212c;color:#fff;border-radius:27px;overflow:hidden}
-.qplayer video{display:block;width:100%;margin:0;background:#17141e;aspect-ratio:16/10;object-fit:contain;border-radius:14px}
-.qplayer .qrow{padding:10px 0 0 12px;color:#dad6df;font-size:15px}
+.qplayer{padding:clamp(9px,1.3vw,22px);background:#25212c;color:#fff;border-radius:24px;overflow:hidden}
+.qplayer video{display:block;width:100%;margin:0;background:#17141e;aspect-ratio:16/10;object-fit:contain;border-radius:16px}
+.qplayer .qrow{padding:10px 0 0 12px;color:#dad6df;font-size:16px}
 #welcome .qplayer button{background:#ffffff16;color:white;font-size:14px;min-height:39px}
 .qroutes>p{margin-top:22px!important;max-width:680px}
 .qroutebox{margin-top:49px;gap:6%;grid-template-columns:1fr 1.03fr}
@@ -110,7 +110,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome .qlogos button:hover{transform:translateY(-3px);border-color:var(--qaccent)}
 #welcome .qlogos button[aria-pressed=true]{color:var(--qsalt);background:#26212b;border-color:#ff8856;box-shadow:0 6px 14px #1109141c}
 .qlogos svg{width:28px;height:28px;stroke-width:1.8}
-.qdescriptions{display:grid;align-items:center;align-self:stretch;background:linear-gradient(138deg,#ffe3c5,#ffc796 65%,#ffae7b);border-radius:30px;color:#321c18;padding:clamp(28px,3vw,54px)}
+.qdescriptions{display:grid;align-items:center;align-self:stretch;background:linear-gradient(138deg,#ffe3c5,#ffc796 65%,#ffae7b);border-radius:32px;color:#321c18;padding:clamp(28px,3vw,54px)}
 .qdescriptions .qrow strong{display:flex;align-items:center;gap:12px;font-size:22px;letter-spacing:-.05em}
 .qdescriptions svg{width:34px;height:34px}
 .qtag{background:#ffffff85;color:#643524}
@@ -142,13 +142,13 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 .qheads .Bloom .halo{font-size:min(1.26vw,17.78px)}
 #welcome .qheads strong{font-size:16px;padding:6px 18px;border-radius:20px}
 #welcome .qheads button[aria-pressed=true] strong{background:#ffd4b9;color:#241822}
-.qalert{display:block;background:#ffffff15;min-height:122px;border-radius:21px;margin-top:29px;padding:21px 24px;border:1px solid #ffffff28}
-#welcome .qalert p{font-size:17px;color:#f7f3ff;margin:6px 0 0}
+.qalert{display:block;background:#ffffff15;min-height:122px;border-radius:20px;margin-top:29px;padding:21px 24px;border:1px solid #ffffff28}
+#welcome .qalert p{font-size:16px;color:#f7f3ff;margin:6px 0 0}
 .qdevice .qactions{margin-top:26px}
-#welcome .qdevice .qactions button{padding:0 16px;border-color:var(--qline);background:var(--qsurface);font-size:15px}
+#welcome .qdevice .qactions button{padding:0 16px;border-color:var(--qline);background:var(--qsurface);font-size:16px}
 .qscreens{position:relative;padding:12% 13% 11% 0}
-#welcome .qscreens button{width:100%;display:block;background:#16151d;padding:7px;border-radius:17px;box-shadow:0 18px 50px #0c0b2429}
-.qscreens img{width:100%;display:block;border-radius:11px}
+#welcome .qscreens button{width:100%;display:block;background:#16151d;padding:7px;border-radius:16px;box-shadow:0 18px 50px #0c0b2429}
+.qscreens img{width:100%;display:block;border-radius:12px}
 #welcome .qscreens button:last-child{width:32%;position:absolute;right:0;bottom:0;padding:5px}
 #welcome .qscreens button:first-child{position:relative}
 .qscreens svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ff9766;color:#251919;border-radius:100%;width:57px;height:57px;padding:14px}
@@ -156,7 +156,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 #welcome .qfaq details{margin:0;padding:0;border:0;border-radius:0;background:none;border-top:1px solid var(--qline)}
 #welcome .qfaq summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 0;font:645 20px/1.3 var(--sans);letter-spacing:-.035em}
 .qfaq summary::-webkit-details-marker{display:none}
-#welcome .qfaq p{margin:0 0 26px;font-size:17px}
+#welcome .qfaq p{margin:0 0 26px;font-size:16px}
 .qending{display:flex;flex-direction:column;min-height:max(560px,100dvh)}
 .qclose{flex:1;text-align:center;padding:14svh 4vw 0;background:linear-gradient(#11152470,transparent 45%);color:#fff}
 #welcome .qclose h2 em{color:#ffcca1}
@@ -165,7 +165,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
 .qfoot div{display:flex;flex-wrap:wrap;justify-content:center}
 #qcinema{padding:0;background:#161319;color:white;width:min(96vw,49dvh);border-radius:24px;border:1px solid #ffffff20;max-height:98dvh}
 #qcinema div{padding:4px 10px 4px 18px;display:flex;align-items:center;justify-content:space-between}
-#qcinema button{font-size:23px;background:none;border:0;line-height:1;color:white}
+#qcinema button{font-size:22px;background:none;border:0;line-height:1;color:white}
 #qcinema video{display:block;width:100%;aspect-ratio:9/16;max-height:calc(96dvh - 58px);margin:0;border-radius:0;background:#111}
 @media(max-width:970px){
  #welcome .qmenu{display:flex;width:44px;padding:0}
@@ -189,7 +189,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
  .qbar{top:max(10px,env(safe-area-inset-top));padding:4px 6px 4px 15px;gap:1px}
  #welcome .qbar .qsolid{font-size:13px;padding-inline:16px;min-height:39px}
  #welcome .qbar .qsolid svg{display:none}
- #welcome .qbrand{font-size:21px;gap:3px}
+ #welcome .qbrand{font-size:20px;gap:3px}
  .qbrand svg{width:25px}
  .qopen{padding:clamp(112px,14svh,148px) 0 60px;background:linear-gradient(transparent 0 calc(100svh - 140px),#121422 100svh)}
  #welcome .qlead h1{font-size:clamp(39px,11.25vw,77px);line-height:1.03}
@@ -199,8 +199,8 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
  .qlead .qglass span{display:none}
  body:not(.touring) #story .sun{width:min(16vw,11vh);top:55%;left:82%}
  body:not(.touring) #story .flock{top:54%;left:10%;width:17%}
- .qglassframe{margin-top:clamp(130px,23svh,245px);width:94%;padding:5px;border-radius:26px;scroll-margin-top:76px}
- .qwindow{border-radius:21px}
+ .qglassframe{margin-top:clamp(130px,23svh,245px);width:94%;padding:5px;border-radius:24px;scroll-margin-top:76px}
+ .qwindow{border-radius:20px}
  .qcolumns{display:flex;flex-direction:column}
  .qpreview{padding:22px 6%}
  .qpost{max-width:410px;display:grid;grid-template-columns:35% 65%;border-radius:16px}
@@ -209,14 +209,14 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
  .qhandle img{width:25px;height:25px}
  #welcome .qpost p{font-size:14px;min-height:0;padding:10px 13px 15px}
  .qtoolbar{padding:15px 17px 10px;flex-wrap:wrap}
- #welcome .qsample{font-size:11px}
+ #welcome .qsample{font-size:12px}
  .qtabs{order:3;width:100%;padding:3px}
  #welcome .qtabs button{padding:0 3px;flex:1;gap:4px;font-size:13px;min-height:39px}
  #welcome .qtabs svg{width:15px}
  .qforms{padding:21px 5%}
  .qstep{gap:14px}
  #welcome .qplatforms button{font-size:13px;padding:0 11px;gap:5px}
- #welcome .qstep h3{font-size:26px}
+ #welcome .qstep h3{font-size:24px}
  #welcome .qstep .qactions button{font-size:13px;padding:0 12px}
  .qshowcase,.qsplit,.qroutebox,.qfaq{display:flex;flex-direction:column;align-items:stretch;gap:27px}
  .qwrap{padding:69px 0;width:88%}
@@ -225,21 +225,21 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
  #welcome h2{font-size:clamp(40px,10.3vw,58px)}
  .qeyebrow{margin-bottom:16px;font-size:12px}
  .qshowcase{margin-top:36px}
- .qplayer{border-radius:19px;order:-1}
+ .qplayer{border-radius:20px;order:-1}
  #welcome .qlist button{padding:16px 0;gap:0 6px}
  .qplayer .qrow{font-size:13px;padding:9px 3px 0 8px}
  .qroutebox{margin-top:28px}
  .qlogos{grid-template-columns:repeat(4,1fr);gap:6px}
- #welcome .qlogos button{font-size:clamp(11px,3.1vw,14px);min-height:73px;border-radius:13px;gap:6px;padding:10px 0}
+ #welcome .qlogos button{font-size:clamp(11px,3.1vw,14px);min-height:73px;border-radius:12px;gap:6px;padding:10px 0}
  .qlogos svg{width:24px;height:24px}
- .qdescriptions{border-radius:21px;padding:22px}
+ .qdescriptions{border-radius:20px;padding:22px}
  #welcome .qdescriptions p{font-size:16px}
  #welcome .qdescriptions h3{margin-top:26px}
  .qdescriptions svg{width:25px;height:25px}
  .qdescriptions .qrow strong{font-size:18px;gap:6px}
  .qtag{font-size:12px}
  .qchatbar{font-size:16px}
- .qchatbar small{font-size:11px}
+ .qchatbar small{font-size:12px}
  .qbubble,.qanswer,.qreceipt{margin-inline:0;font-size:16px;padding:18px}
  .qbubble{margin:28px 0 18px 7%}
  .qreceipt{gap:5px;font-size:14px}
@@ -260,7 +260,7 @@ body:not(.touring) #story .land:before{content:"";position:absolute;inset:0 0 39
  #welcome .qclose .qactions :is(button,a){font-size:14px;padding-inline:16px}
 }
 @media(max-width:365px){
- #welcome .qbrand{font-size:19px}
+ #welcome .qbrand{font-size:18px}
  #welcome .qbar .qsolid{font-size:12px;padding:0 11px}
  #welcome .qtabs svg{display:none}
  #welcome .qlead button{padding-inline:13px}
@@ -286,7 +286,7 @@ body:not(.touring) #story .moon{left:86%;top:28%;transform:translate(-50%,-50%)}
 @media(max-width:980px){
  body:not(.touring) #story .moon{left:91%;top:calc(52% - var(--finish,0)*39%);width:min(8vw,45px)}
 }
-#welcome .qdescriptions button{margin-top:18px;background:#fff8eeac;color:#391e16;padding:0 16px;font-size:15px}
+#welcome .qdescriptions button{margin-top:18px;background:#fff8eeac;color:#391e16;padding:0 16px;font-size:16px}
 #welcome .qdescriptions button svg{width:18px;height:18px}
 .qplayer,.qdescriptions{scroll-margin-top:83px}
 
@@ -313,8 +313,8 @@ body:not(.touring) #story .moon{left:86%;top:28%;transform:translate(-50%,-50%)}
 #qplay svg{width:19px;height:19px}
 .qcaptionwrap{position:absolute;bottom:5%;left:7%;right:7%;text-shadow:0 1px 4px #000}
 #welcome #qfirst{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,1.07vw,17px);line-height:1.32;font-weight:550;color:#fff;overflow-wrap:anywhere}
-.qstamp,.qfloat{position:absolute;background:var(--qsurface);color:var(--qink);border-radius:19px;box-shadow:0 16px 44px -10px #33150844,0 2px 5px #32130a12;display:flex;align-items:center;gap:11px;border:1px solid var(--qline);padding:13px 17px}
-.qstamp{top:19%;right:-31%;font-size:15px;letter-spacing:-.02em}
+.qstamp,.qfloat{position:absolute;background:var(--qsurface);color:var(--qink);border-radius:20px;box-shadow:0 16px 44px -10px #33150844,0 2px 5px #32130a12;display:flex;align-items:center;gap:11px;border:1px solid var(--qline);padding:13px 17px}
+.qstamp{top:19%;right:-31%;font-size:16px;letter-spacing:-.02em}
 .qstamp svg{width:40px;height:40px;color:var(--qaccent);border-radius:12px;background:var(--qhighlight);padding:9px}
 .qstamp small{display:block;color:var(--qsub);font-size:13px}
 .qfloat{left:-27%;top:55%;display:grid;gap:5px;justify-items:center;padding:12px 12px 10px;font-size:13px;font-weight:700}
@@ -327,32 +327,32 @@ body:not(.touring) #story .moon{left:86%;top:28%;transform:translate(-50%,-50%)}
 #welcome .qglassframe{width:min(1070px,90%);background:none;border:0;box-shadow:none;padding:0;margin:0 auto;backdrop-filter:none}
 .qtake{display:flex;justify-content:space-between;gap:30px;align-items:end;margin:0 auto 36px;color:#fff8f0}
 #welcome .qtake .qeyebrow,#welcome .qtake em{color:#ffaf87}
-#welcome .qtake p{max-width:390px;color:#d7d3dc;font-size:17px}
+#welcome .qtake p{max-width:390px;color:#d7d3dc;font-size:16px}
 .qfile{display:flex;align-items:center;gap:12px;line-height:1.3}
-.qfile img{width:46px;height:55px;object-fit:cover;border-radius:9px}
+.qfile img{width:46px;height:55px;object-fit:cover;border-radius:8px}
 .qfile small{display:block;padding-top:4px;color:var(--qsub)}
 #welcome #qwatch{margin-left:auto;background:var(--qsoft);padding:0;width:44px}
-#welcome .qitem{width:100%;border-radius:13px}
+#welcome .qitem{width:100%;border-radius:12px}
 #welcome #qhandoff small{color:var(--qaccent)}
 .qtransfer{background:var(--qsoft);color:var(--qink);scroll-margin-top:60px}
-.qpacket{background:var(--qsurface);border:1px solid var(--qline);border-radius:26px;padding:clamp(20px,3vw,45px);box-shadow:0 18px 42px -18px #23180c21}
+.qpacket{background:var(--qsurface);border:1px solid var(--qline);border-radius:24px;padding:clamp(20px,3vw,45px);box-shadow:0 18px 42px -18px #23180c21}
 .qpacket strong{display:inline-flex;gap:8px;align-items:center;font-size:16px}
 .qpacket .qrow{font-size:14px;flex-wrap:wrap}
 #welcome .qpacket h3{margin:25px 0;font-size:clamp(24px,2.2vw,34px)}
 .qdownload{display:flex;align-items:center;gap:20px;margin-bottom:25px}
-.qdownload img{width:27%;aspect-ratio:4/5;object-fit:cover;border-radius:14px}
-#welcome #qmanual{margin:0;color:var(--qink);font-size:17px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;overflow-y:auto;max-height:172px}
+.qdownload img{width:27%;aspect-ratio:4/5;object-fit:cover;border-radius:16px}
+#welcome #qmanual{margin:0;color:var(--qink);font-size:16px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;overflow-y:auto;max-height:172px}
 #welcome .qpacket .qactions>*{background:var(--qsoft);font-size:14px;flex:1;white-space:nowrap}
 #welcome .qpacket .qactions a{background:var(--qink);color:var(--qpaper)}
 .qpacket .qactions a svg{transform:rotate(90deg)}
 .qpacket small{display:block;color:var(--qsub);margin-top:19px}
 #welcome .qfile,#welcome .qfile b{overflow-wrap:anywhere}
 body:has(#qrecord[open]){overflow:hidden!important}
-#qrecord{padding:0;max-width:96vw;width:min(96vw,45dvh);max-height:98dvh;background:#1d1922;border:0;color:white;border-radius:22px}
+#qrecord{padding:0;max-width:96vw;width:min(96vw,45dvh);max-height:98dvh;background:#1d1922;border:0;color:white;border-radius:20px}
 #qrecord div{display:flex;align-items:center;justify-content:space-between;padding:3px 8px 3px 17px;font-size:14px}
 #qrecord button{font-size:22px;border:none;background:transparent;color:white}
 #qrecord video{width:100%;max-height:calc(96dvh - 118px);aspect-ratio:720/1336;object-fit:contain;background:#faf8f5;display:block;margin:0;padding:0;border:none;border-radius:0}
-#qrecord p{font-size:15px;color:#fff4e9;padding:12px 16px;min-height:66px}
+#qrecord p{font-size:16px;color:#fff4e9;padding:12px 16px;min-height:66px}
 body:not(.touring) #story .sun{left:56%;top:29%;width:6vw}
 body:not(.touring) #story .flock{top:17%;left:36%;width:11%}
 @media(min-width:981px){
@@ -382,7 +382,7 @@ body:not(.touring) #story .flock{top:17%;left:36%;width:11%}
  #welcome .qlead p{width:min(95%,445px);margin:17px auto 20px;font-size:clamp(16px,4vw,19px);line-height:1.4;text-wrap:balance}
  .qlead .qactions{justify-content:center}
  .qstage{width:min(61vw,286px);margin:42px 0 0}
- .qstamp{right:-24%;top:20%;font-size:13px;gap:7px;padding:9px 10px;border-radius:14px}
+ .qstamp{right:-24%;top:20%;font-size:13px;gap:7px;padding:9px 10px;border-radius:16px}
  .qstamp svg{width:31px;height:31px;padding:6px}
  .qstamp small{font-size:12px}
  .qfloat{left:-24%;top:50%;padding:8px;border-radius:16px}
@@ -397,7 +397,7 @@ body:not(.touring) #story .flock{top:17%;left:36%;width:11%}
  .qpacket .qrow{font-size:13px}
  #welcome .qpacket .qactions>*{padding-inline:10px;gap:4px;font-size:13px}
  .qdownload{gap:14px}
- #welcome #qmanual{font-size:15px}
+ #welcome #qmanual{font-size:16px}
  body:not(.touring) #story .sun{left:12%;top:48%;width:12vw}
  body:not(.touring) #story .flock{display:none}
  [data-theme=dark] body:not(.touring) #story .moon{top:calc(53% - var(--finish,0)*40%);left:calc(10% + var(--finish,0)*81%)}
@@ -439,7 +439,7 @@ body:not(.touring) #story .flock{top:17%;left:36%;width:11%}
 }
 @media(min-width:761px) and (max-width:1120px){
  .qstage .qfloat{left:-16%}
- #welcome .qlead p{max-width:96%;font-size:17px}
+ #welcome .qlead p{max-width:96%;font-size:16px}
  #welcome .qlead .qglass span{display:none}
  #welcome .qlead .qactions{gap:6px}
 }

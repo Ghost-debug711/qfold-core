@@ -54,6 +54,7 @@
 !static/*-poster.jpg
 !templates/updates.html
 !channels.py
+!backup.py
 !static/channels.css
 !templates/destinations.html
 !templates/channels.html
