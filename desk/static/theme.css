@@ -23,7 +23,7 @@
 @media(max-width:375px){
  header{gap:5px;padding-inline:2.5vw}
  .storytop a{padding-inline:10px;font-size:12px}
- .storytop strong{font-size:21px}
+ .storytop strong{font-size:20px}
 }
 :root[data-theme=dark]{
  color-scheme:dark;
@@ -33,7 +33,7 @@
  --shadow:0 5px 16px #0002
 }
 [data-theme=dark] :is(.board>div,.work,#agent .panel){background:var(--white)}
-[data-theme=dark] .board .activity{background:linear-gradient(150deg,#22262b,#181a1e);border-color:var(--line)}
+[data-theme=dark] .board .activity{background:#1d2024;border-color:var(--line)}
 [data-theme=dark] :is(.endpoint,#agent blockquote){background:var(--fog)}
 [data-theme=dark] :is(.primary,.new){background:var(--orange);color:#24160f}
 [data-theme=dark] :is(.primary,.new):hover{background:#ffad80;box-shadow:none}

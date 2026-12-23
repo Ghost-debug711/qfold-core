@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css"><link rel="stylesheet" href="/static/studio.css">{% if not login %}<script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"><link rel="stylesheet" href="/static/welcome.css"><script defer src="/static/welcome.js"></script></head><body {% if login %}data-tab="home"{% endif %}>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><script defer src="/static/compose.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css"><link rel="stylesheet" href="/static/studio.css">{% if not login %}<script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"><link rel="stylesheet" href="/static/compose.css"><link rel="stylesheet" href="/static/welcome.css"><script defer src="/static/welcome.js"></script></head><body {% if login %}data-tab="home"{% endif %}>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro appearance() %}
@@ -57,11 +57,12 @@
 {% include 'home.html' %}
 {% include 'welcome.html' %}
 {% if login %}
-<dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold →</button></form></div></dialog>
+<dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold</button></form></div></dialog>
 {% else %}
+<p id="workerDown" role="alert" {{'hidden' if alive}}><strong>Worker is not running.</strong> Scheduled posts won’t go out until it starts. On the server, run <code>sudo systemctl restart desk@worker</code>.</p>
 <main>
 <section id="overview">
- <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1><a class="personal" href="#inbox/style">Personalize workspace {{mark("arrow")}}</a></div><a class="new" href="#composer"><span>+</span> New post</a></div>
+ <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1><a class="personal" href="#inbox/style">Personalize workspace</a></div><a class="new" href="#composer"><span>+</span> New post</a></div>
  <div class="board">
   <div class="activity">
    <div class="row"><h2>Publishing activity</h2><select id="range" aria-label="Date range"><option value="7">Last 7 days</option><option value="28">Last 28 days</option><option value="-7">Next 7 days</option></select></div>
@@ -81,29 +82,38 @@
   </div>
  </div>
  <div class="ops">
-  <div class="work"><div class="row"><h2>Up next</h2><a href="#queue" data-filter="scheduled">Open planner {{mark("arrow")}}</a></div><div id="upcoming"></div></div>
+  <div class="work"><div class="row"><h2>Up next</h2><a href="#queue" data-filter="scheduled">Open planner</a></div><div id="upcoming"></div></div>
   <div class="work"><h2>Workspace</h2>
   {% for key,title in [('draft','Drafts'),('attention','Needs attention'),('scheduled','Scheduled')] %}<a class="stat" data-filter="{{key}}" href="#queue">{{title}}<b>0</b>{{mark("arrow")}}</a>{% endfor %}</div>
  </div>
  <p class="foot">{{'Dry run · Simulated deliveries.' if not live else 'Live publishing.'}} Each destination counts once, grouped by scheduled date in Lagos. Workspace totals count posts.</p>
 </section>
-<section id="composer">
-<div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><button id="review" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button></div>
-<form action="/draft" method="post" enctype="multipart/form-data" class="panel">
+<section id="composer" class="compose">
+<div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><button id="review" type="button">Preview</button></div>
+<form action="/draft" method="post" enctype="multipart/form-data">
 {% if edit %}{{revision(edit)}}<input type="hidden" name="id" value="{{edit.id}}">{% else %}{{csrf()}}{% endif %}
+<div class="write">
+{% include 'destinations.html' %}
 <div class="stage">
 <label class="drop">
 {{sculpture()}}
-<div class="upload"><strong>Choose media</strong><span>or drop a file here</span><small>JPEG, PNG · 8 MB<br>MP4 · 300 MB</small></div>
+<div class="upload"><strong>Add a photo or video</strong><small>JPEG or PNG up to 8 MB, MP4 up to 300 MB</small></div>
 <input type="file" name="file" aria-label="Choose media" accept=".jpg,.jpeg,.png,.mp4"></label>
 <div id="preview">{% if edit and edit.asset %}{% if media(edit.asset)=='VIDEO' %}<video controls src="/asset/{{edit.asset}}" playsinline></video>{% else %}<img alt="Post preview" src="/asset/{{edit.asset}}">{% endif %}<label><input name="remove" type="checkbox"> Remove media</label>{% endif %}</div>
 </div><div id="tools" hidden><span></span><button type="button" id="replace">Replace</button><button type="button" id="clear">Remove</button></div>
-{% include 'destinations.html' %}
-<label>Post time <span class="zone">Africa/Lagos · UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
-<div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow in Lagos</small>
+</div>
+<div class="finish">
+<div id="live" aria-label="Live preview" {% for p,a in accounts.items() %}data-{{p}}="{{a.handle}}" {% endfor %}>
+<div class="who"><i></i><div><strong></strong><small></small></div></div>
+<b></b><p></p><div class="shot"></div>
+</div>
+<div class="when">
+<label>Post time <span class="zone">Lagos, UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
+<div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow</small>
 {% for time in ['09:00','13:00','20:00'] %}<button type="button" data-tomorrow="{{time}}">{{time}}</button>{% endfor %}</div>
-<button class="primary">{{'Return to draft' if edit else 'Save draft'}} →</button>
+<button class="primary">{{'Return to draft' if edit else 'Save draft'}}</button>
 {% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
+</div></div>
 </form></section>
 <dialog id="proof"><div class="heading"><h2>Post preview</h2><form method="dialog"><button>Close</button></form></div>
 <select aria-label="Preview destination"></select><div id="sample"></div><strong id="extraProof"></strong><p></p><small></small></dialog>
@@ -126,13 +136,19 @@
 <div class="dateline">{{local(row.due,'%a, %d %b %Y')}}</div>
 <small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
-{% if row.asset %}<a href="/asset/{{row.asset}}">View media →</a>{% endif %}
-{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in extra else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
+{% if row.asset %}<a href="/asset/{{row.asset}}">View media</a>{% endif %}
+{% for j in row.jobs %}<div class="result" data-platform="{{j.p}}" data-state="{{j.state}}"><span class="status {{j.state}}">{{('Ready to post in '+names[j.p]) if j.state=='manual' else 'Confirming delivery' if j.state=='linking' and j.p in connectors else 'Published · fetching link' if j.state=='linking' else 'Missed its time' if j.state=='late' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
 {% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
 {% if j.p=='yt' %}<small>{{row.options.get('yt_title','Untitled')}} · {{row.options.get('yt_visibility','Choose visibility')}} · {{'For kids' if row.options.get('yt_audience')=='yes' else 'General audience' if row.options.get('yt_audience')=='no' else 'Choose audience'}}</small>
 {% elif j.p=='pin' %}<small>{{row.options.get('pin_title','')}} · Board {{row.options.get('pin_board','')}} {{row.options.get('pin_link','')}}</small>{% endif %}
+{% if j.p=='tt' and j.p not in manual %}<small>{{tiktok_privacy.get(row.options.get('tt_privacy'),'Choose who can see it')}}</small>
+{% elif j.p=='red' and j.p not in manual %}<small>r/{{row.options.get('red_community','')}} · {{row.options.get('red_title','')}}</small>
+{% elif j.p=='med' and j.p not in manual %}<small>{{row.options.get('med_title','')}} · {{row.options.get('med_visibility','')}}</small>{% endif %}
+{% if j.state=='draft' and j.p in manual %}<small>Manual handoff</small>{% endif %}
 {% if j.p in extra %}<small>{{accounts[j.p].handle if live and j.p in accounts and (not j.target or j.target==accounts[j.p].uid) else 'Simulation' if not live else 'Check connection'}}</small>{% endif %}
 {% if j.note %}<em>{{j.note}}</em>{% endif %}
+{% if j.state=='late' %}<div class="choices"><form method="post" action="/late/{{j.id}}">{{csrf()}}<button class="primary">Post now</button></form><form method="post" action="/retry/{{j.id}}">{{csrf()}}<button>Reschedule</button></form>{% if not row.editable %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}</div>{% endif %}
+{% if j.state=='failed' %}<form method="post" action="/retry/{{j.id}}">{{csrf()}}<button>Edit and try again</button></form>{% endif %}
 {% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
 {% if j.link %}<a href="{{j.link}}" rel="noreferrer">View post</a>{% endif %}
 {% if j.state=='manual' %}<button type="button" class="copy">Copy caption</button> {% if row.asset %}<a href="/asset/{{row.asset}}?download">Download {{media(row.asset)|lower}}</a>{% endif %}
@@ -144,39 +160,49 @@
 </article>
 {% endfor %}{% endfor %}
 </div></section>
-<section id="connections"><h1>Connections</h1><div class="cards">
-{% for p,name in names.items() %}{% set a=accounts.get(p) %}
-<div class="panel"><h2>{{mark(p)}}{{name}}</h2><p>{{extra[p][1] if p in extra else 'Manual · Draft and optional media' if p in ['sub','med','red'] else {'ig':'Professional · Image / Reel','threads':'Text / Image / Video','tt':'Manual · Video handoff','x':'Text only · Metered API'}[p]}}</p>
-{% if p in extra %}
-{% if a %}<strong>{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Connected' if a.expires>=4102444800 else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
-{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Verify channel' if p=='tg' else 'Connect'}}</button></form>{% else %}<small>Setup required</small>{% endif %}
-<details><summary>Setup guide</summary><p>{{extra[p][3]}}</p><code>{{extra[p][2]}}</code>{% if p!='tg' %}<p>OAuth callback</p><code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>{% endif %}</details>
-{% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
-{% elif p in ['sub','med','red'] %}<small>Manual only</small>
-<details><summary>Posting guide</summary><p>Schedule a reminder, then copy your draft from Planner. Check formatting and any media in {{name}} before posting. Confirm here after publishing.</p></details>
-{% elif p=='tt' %}<small>Manual only</small>
-<details><summary>Posting guide</summary><p>Select TikTok in Compose, attach an MP4 and schedule a handoff. In Planner, copy the caption and download the video. Post it in TikTok, then return to confirm.</p></details>{% else %}
-{% if a %}<strong>@{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
-{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Connect'}}</button></form>{% else %}
-<small>{{'Disabled · Paid API' if p=='x' else 'Setup required'}}</small>
-<details><summary>Setup guide</summary>
-{% if p=='ig' %}
-<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add Instagram Login and invite your Business or Creator account. Accept the invitation in Instagram.</p>
-{% elif p=='threads' %}
-<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add the Threads API. Invite your profile as a Threads Tester. Accept in Threads under Website permissions.</p>
+<section id="connections"><h1>Connections</h1>
+<p class="hint">{{accounts.values()|selectattr('expires','gt',now)|list|length}} of {{names|length}} channels connected. {{'This server is in dry run, so nothing reaches a real profile.' if not live else 'Live publishing is on.'}}</p>
+<div class="cards">
+{% for p,name in names.items() %}{% set a=accounts.get(p) %}{% set keys=setup_keys(p) %}
+<div class="panel" id="account-{{p}}"><h2>{{mark(p)}}{{name}}</h2><p>{{connectors[p][1] if p in connectors else {'ig':'Professional · Image / Reel','threads':'Text / Image / Video','x':'Text only · Metered API','sub':'Draft and optional media'}[p]}}</p>
+{% if p=='sub' %}<small>Manual only</small>
+<details><summary>Posting guide</summary><p>Substack has no official publishing API. Schedule a reminder, copy your draft from Planner, publish it in Substack, then confirm here.</p></details>
 {% else %}
-<p>X charges for API use. Keep it disabled until spending is approved. Check <a href="https://docs.x.com/x-api/getting-started/pricing" target="_blank" rel="noreferrer">pricing</a> first. If approved, set OAuth 2.0 to Web App with read and write access.</p>
-{% endif %}
-<p>Register this redirect address in your provider settings.</p>
-<code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>
-{% if not endpoint.startswith('https:') %}<p>Use your private HTTPS origin for a hosted deployment.</p>{% endif %}
-<p>Set the server variables <code>{{ {'ig':'IG_ID, IG_SECRET, IG_VERSION','threads':'THREADS_ID, THREADS_SECRET','x':'X_ID, X_SECRET, X_ENABLED=yes'}[p] }}</code> in the private .env file. Restart the web and worker services, reload Accounts and choose Connect.</p>
+{% if a %}<strong>{{'' if p in extra else 'u/' if p=='red' else '@'}}{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Connected' if a.expires>=4102444800 else 'Connected · Renews automatically' if live and p in ['yt','pin','tt','red','x'] else 'Expires '+local(a.expires)+' WAT'}}</p>
+{% else %}<small>{{'Ready to connect' if configured(p) else 'Setup required'}}{{' · Manual handoff until connected' if p in manual}}</small>{% endif %}
+{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button class="{{'primary' if not a}}">{{'Reconnect' if a else 'Connect'}}</button></form>{% endif %}
+<details><summary>{{'Change setup' if configured(p) else 'Set up'}}</summary>
+{% if p in connectors %}<p>{{connectors[p][3]}}</p>
+{% elif p=='ig' %}<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add Instagram Login and invite your Business or Creator account. Accept the invitation in Instagram.</p>
+{% elif p=='threads' %}<p>In <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, add the Threads API. Invite your profile as a Threads Tester. Accept in Threads under Website permissions.</p>
+{% else %}<p>X charges for API use. Check <a href="https://docs.x.com/x-api/getting-started/pricing" target="_blank" rel="noreferrer">pricing</a> first. In the X developer console set OAuth 2.0 to Web App with read and write access.</p>{% endif %}
+{% if p not in ['tg','med'] %}<p>Register this redirect address with {{name}}:</p><code>{{endpoint.removesuffix('/mcp')}}/callback/{{p}}</code>
+{% if not endpoint.startswith('https:') %}<p>Most providers require a public HTTPS address. This server uses a local one.</p>{% endif %}{% endif %}
+<form class="setupForm" method="post" action="/setup/{{p}}" autocomplete="off">{{csrf()}}
+{% for k in keys %}{% if k=='X_ENABLED' %}<label class="agree"><input type="checkbox" name="X_ENABLED" value="yes" {{'checked' if configured('x')}}> I accept that X charges for each post</label>
+{% else %}<label>{{k.split('_',1)[1].replace('_',' ')|title|replace('Id','ID')}}<input name="{{k}}" type="{{'password' if 'SECRET' in k or 'TOKEN' in k else 'text'}}" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved(k) else {'IG_VERSION':'Like v26.0','FB_VERSION':'Like v26.0','LI_VERSION':'Like 202611','TG_CHANNEL':'@channel or numeric ID'}.get(k,'')}}"></label>{% endif %}{% endfor %}
+<button>Save and connect</button></form>
+{% if saved(keys[0]) %}<form method="post" action="/setup/{{p}}">{{csrf()}}<input type="hidden" name="clear" value="1"><button>Remove saved settings</button></form>{% endif %}
 </details>
-{% endif %}
 {% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
 {% endif %}</div>{% endfor %}
-</div></section><section id="agent">
- <div class="topline"><div><p>Model Context Protocol · Streamable HTTP</p><h1>Connect an agent</h1><a href="#inbox/alerts" class="personal">Set up alerts {{mark("arrow")}}</a></div><a href="/#agent" id="checkAgent">Refresh status</a></div>
+</div>
+<div class="panel" id="backup"><h2>Backup</h2>
+{% if backup_on %}<p>{% if backup_status and backup_status.saved %}Last saved {{local(backup_status.saved)}} WAT. Runs daily.{% else %}No backup saved yet.{% endif %}</p>
+{% if backup_status and backup_status.note %}<p role="alert" class="problem">{{backup_status.note}}</p>{% endif %}
+<form method="post" action="/backup/now">{{csrf()}}<button>Back up now</button></form>
+{% else %}<p>Save an encrypted copy of your posts, accounts and settings to your own Supabase project every day. Photos and videos are not included.</p>{% endif %}
+<details><summary>{{'Change setup' if backup_on else 'Set up'}}</summary>
+<p>In Supabase, copy the project URL and the secret key from the project's API settings. QFold creates a private bucket named qfold-backups.</p>
+<p>Keep a copy of the server's .env file in a password manager. Without its TOKEN_KEY, nobody can open a backup, including you.</p>
+<form class="setupForm" method="post" action="/backup/setup" autocomplete="off">{{csrf()}}
+<label>Project URL<input name="SB_URL" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved('SB_URL') else 'https://your-project.supabase.co'}}"></label>
+<label>Secret key<input name="SB_KEY" type="password" autocomplete="off" placeholder="{{'Saved · leave blank to keep' if saved('SB_KEY')}}"></label>
+<button>Save and back up</button></form>
+{% if backup_on %}<form method="post" action="/backup/off">{{csrf()}}<button>Turn off backups</button></form>{% endif %}
+</details></div>
+</section><section id="agent">
+ <div class="topline"><div><p>Model Context Protocol · Streamable HTTP</p><h1>Connect an agent</h1><a href="#inbox/alerts" class="personal">Set up alerts</a></div><a href="/#agent" id="checkAgent">Refresh status</a></div>
  <div class="pair">
   <div>
    <div class="bridge">

@@ -56,22 +56,57 @@ extra = {
 names.update({p: spec[0] for p, spec in extra.items()})
 
 
+# Automatic when connected. Otherwise these fall back to a manual handoff.
+optional = {
+    "tt": (
+        "TikTok",
+        "Video",
+        "TT_ID TT_SECRET",
+        "In TikTok for Developers create an app with Login Kit and the Content Posting API, and turn on Direct Post. Enter the client key as ID. Until TikTok audits your app, it only allows private posts.",
+    ),
+    "red": (
+        "Reddit",
+        "Community text post",
+        "RED_ID RED_SECRET",
+        "Request API access from Reddit, then create a web app at reddit.com/prefs/apps. Follow each community's rules on automated posts.",
+    ),
+    "med": (
+        "Medium",
+        "Story · Text",
+        "MED_TOKEN",
+        "Medium no longer issues new integration tokens. Use this only if your account already has one. Otherwise keep the manual handoff.",
+    ),
+}
+connectors = {**extra, **optional}
+
+
 editorial = {"sub": "Substack", "med": "Medium", "red": "Reddit"}
 names.update(editorial)
 handoffs = ("tt", *editorial)
 
 
+def setup_keys(p):
+    """Names of the provider settings the owner can save from Accounts."""
+    if p in connectors:
+        return connectors[p][2].split()
+    return {
+        "ig": ["IG_ID", "IG_SECRET", "IG_VERSION"],
+        "threads": ["THREADS_ID", "THREADS_SECRET"],
+        "x": ["X_ID", "X_SECRET", "X_ENABLED"],
+    }.get(p, [])
+
+
 def configured(p):
-    if p in extra:
-        return all(env.get(k) for k in extra[p][2].split())
-    return (
-        p in handoffs
-        or (p != "x" or env.get("X_ENABLED") == "yes")
-        and all(
-            env.get(p.upper() + "_" + k)
-            for k in (["ID", "SECRET", "VERSION"] if p == "ig" else ["ID", "SECRET"])
-        )
-    )
+    if p == "x" and env.get("X_ENABLED") != "yes":
+        return False
+    return all(env.get(k) for k in setup_keys(p))
+
+
+def automatic(p, a):
+    """Whether a destination with account row a publishes without a handoff."""
+    if p not in handoffs:
+        return True
+    return bool(p in optional and a and configured(p) and a["expires"] > now())
 
 
 @contextmanager
@@ -89,6 +124,42 @@ def db():
 with db() as c:
     for f in sorted(Path("migrations").glob("*.sql")):
         c.executescript(f.read_text())
+
+
+class Settings:
+    """Provider settings saved in Accounts, falling back to the environment."""
+
+    allowed = frozenset(k for p in names for k in setup_keys(p)) | {"SB_URL", "SB_KEY"}
+
+    def get(self, k, default=None):
+        if k in self.allowed:
+            # Read each time so the web and worker processes agree without a restart.
+            c = sqlite3.connect(root / "desk.db", timeout=10)
+            try:
+                row = c.execute("select v from credentials where k=?", (k,)).fetchone()
+            finally:
+                c.close()
+            if row:
+                return cipher.decrypt(row[0]).decode()
+        return os.environ.get(k, default)
+
+    def __getitem__(self, k):
+        value = self.get(k)
+        if value is None:
+            raise KeyError(k)
+        return value
+
+
+env = Settings()
+
+
+LATE = 1800  # A post later than this waits for the owner.
+
+
+def worker_alive():
+    with db() as c:
+        row = c.execute("select at from heartbeat").fetchone()
+    return bool(row and row[0] > now() - 120)
 
 
 def url(asset):

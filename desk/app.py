@@ -13,8 +13,8 @@ from itsdangerous import BadSignature
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from providers import *
-from validation import validate, prepare
-import logging, hmac, channels, json
+from validation import validate, prepare, tiktok_privacy
+import logging, hmac, channels, json, backup
 
 logging.disable(logging.CRITICAL)
 app = Flask(__name__)
@@ -107,16 +107,16 @@ def asset(file):
 
 @app.post("/connect/<p>")
 def connect(p):
-    if (p not in scopes and p not in extra) or not configured(p):
+    if (p not in scopes and p not in connectors) or not configured(p):
         abort(400)
-    if p == "tg":
+    if p in ("tg", "med"):
         try:
             save_account(p, channels.connect(p))
         except Exception as e:
             flash(
                 str(e)
                 if isinstance(e, Fault)
-                else "Telegram verification failed. Check the channel and bot settings."
+                else names[p] + " verification failed. Check the saved settings."
             )
         return redirect("/#connections")
     state = secrets.token_urlsafe()
@@ -127,9 +127,78 @@ def connect(p):
         c.execute("insert into nonces values(?,?)", (state, now() + 600))
     return redirect(
         channels.authorization(p, state)
-        if p in extra
+        if p in connectors
         else authorize(p, state, verifier)
     )
+
+
+patterns = {
+    "IG_VERSION": r"v[0-9]{1,3}\.[0-9]",
+    "FB_VERSION": r"v[0-9]{1,3}\.[0-9]",
+    "LI_VERSION": r"20[0-9]{4}",
+    "FB_PAGE_ID": r"[0-9]{1,30}",
+    "TG_CHANNEL": r"@[A-Za-z0-9_]{4,32}|-?[0-9]{1,20}",
+    "X_ENABLED": r"yes",
+    "SB_URL": r"https://[a-z0-9-]{1,63}\.supabase\.co",
+    "SB_KEY": r"sb_secret_[A-Za-z0-9_-]{8,500}|eyJ[A-Za-z0-9._-]{20,2000}",
+}
+
+
+@app.post("/setup/<p>")
+def setup(p):
+    """Save provider settings encrypted, then continue to the provider."""
+    keys = setup_keys(p) if p in names else []
+    if not keys:
+        abort(404)
+    if "clear" in request.form:
+        with db() as c:
+            c.executemany("delete from credentials where k=?", [(k,) for k in keys])
+        flash("Removed the saved " + names[p] + " settings.")
+        return redirect("/#connections")
+    fresh = {k: request.form.get(k, "").strip() for k in keys}
+    fresh = {k: v for k, v in fresh.items() if v}
+    for k, v in fresh.items():
+        if not re.fullmatch(patterns.get(k, r"[\x21-\x7e]{1,2048}"), v):
+            flash("Check the format of " + k + ". Nothing was saved.")
+            return redirect("/#connections")
+    with db() as c:
+        c.executemany(
+            "insert or replace into credentials values(?,?)",
+            [(k, cipher.encrypt(v.encode())) for k, v in fresh.items()],
+        )
+    if not configured(p):
+        missing = [k for k in keys if not env.get(k) or env.get(k) == "no"]
+        flash(names[p] + " still needs " + ", ".join(missing) + ".")
+        return redirect("/#connections")
+    return connect(p)
+
+
+@app.post("/backup/<action>")
+def backups(action):
+    keys = ["SB_URL", "SB_KEY"]
+    if action == "off":
+        with db() as c:
+            c.executemany("delete from credentials where k=?", [(k,) for k in keys])
+        flash("Backups are off. Existing copies stay in Supabase.")
+        return redirect("/#connections")
+    if action == "setup":
+        fresh = {k: request.form.get(k, "").strip().rstrip("/") for k in keys}
+        fresh = {k: v for k, v in fresh.items() if v}
+        if not all(re.fullmatch(patterns[k], v) for k, v in fresh.items()):
+            flash("Use your project URL and its secret key, not the publishable key.")
+            return redirect("/#connections")
+        with db() as c:
+            c.executemany(
+                "insert or replace into credentials values(?,?)",
+                [(k, cipher.encrypt(v.encode())) for k, v in fresh.items()],
+            )
+    elif action != "now":
+        abort(404)
+    if not backup.configured():
+        flash("Backups need both the project URL and the secret key.")
+    else:
+        flash(backup.save() or "Backup saved to Supabase.")
+    return redirect("/#connections")
 
 
 @app.get("/callback/<p>")
@@ -149,7 +218,7 @@ def finish(p):
     try:
         record = (
             channels.connect(p, request.args["code"])
-            if p in extra
+            if p in connectors
             else exchange(p, request.args["code"], auth[2])
         )
         save_account(p, record)
@@ -191,7 +260,7 @@ def getpost(c, id):
         caps={j["p"]: j["caption"] for j in jobs},
         editable=all(
             j["state"]
-            in ("draft", "scheduled", "reconnect", "processing", "ready", "manual")
+            in ("draft", "scheduled", "reconnect", "processing", "ready", "manual", "late")
             and j["lease"] <= now()
             for j in jobs
         ),
@@ -220,6 +289,14 @@ def home():
         live=live,
         names=names,
         extra=extra,
+        alive=worker_alive(),
+        backup_on=backup.configured(),
+        backup_status=backup.status(),
+        connectors=connectors,
+        manual=[p for p in names if not automatic(p, accounts.get(p))],
+        setup_keys=setup_keys,
+        tiktok_privacy=tiktok_privacy,
+        saved=lambda k: bool(env.get(k)),
         tg_alerts=channels.alert_enabled(),
         configured=configured,
         local=local,
@@ -326,12 +403,54 @@ def manual(id):
     return redirect("/#queue")
 
 
+@app.post("/late/<int:id>")
+def post_late(id):
+    """The owner still wants this one. Allow it for another 30 minutes."""
+    with db() as c:
+        if not c.execute(
+            "update jobs set state='scheduled',next=?,note='' where id=? and state='late'",
+            (now(), id),
+        ).rowcount:
+            abort(409)
+        c.execute("insert or replace into late_ok values(?,?)", (id, now() + LATE))
+    return redirect("/#queue")
+
+
+@app.get("/worker")
+def worker_status():
+    return {"alive": worker_alive()}
+
+
+@app.post("/retry/<int:id>")
+def retry(id):
+    """Copy one failed or missed delivery to a new draft. Neither was ever accepted."""
+    with db() as c:
+        j = c.execute("select * from jobs where id=? and state in ('failed','late')", (id,)).fetchone()
+        if not j:
+            abort(409)
+        fresh = c.execute(
+            "insert into posts(asset) select asset from posts where id=?", (j["post"],)
+        ).lastrowid
+        c.execute(
+            "insert into jobs(post,p,caption) values(?,?,?)", (fresh, j["p"], j["caption"])
+        )
+        c.execute(
+            "insert into post_options select ?,settings from post_options where post=?",
+            (fresh, j["post"]),
+        )
+        c.execute(
+            "update jobs set state='cancelled',note=? where id=?",
+            (("Failed" if j["state"] == "failed" else "Missed its time") + f". Copied to #{fresh:03d}. " + (j["note"] or ""), id),
+        )
+    return redirect(f"/?edit={fresh}#composer")
+
+
 @app.post("/stop/<int:id>")
 def stop(id):
     with db() as c:
         if not c.execute(
             """update jobs set state='cancelled',note='' where id=?
-          and state in ('reconnect','scheduled','processing','ready','manual') and lease<=? and remote is null""",
+          and state in ('reconnect','scheduled','processing','ready','manual','late') and lease<=? and remote is null""",
             (id, now()),
         ).rowcount:
             abort(409)
@@ -342,22 +461,40 @@ def stop(id):
     return redirect("/#queue")
 
 
-def schedule(c, row):
+def schedule(c, row, manual=()):
     id = row["id"]
     if any(j["state"] != "draft" for j in row["jobs"]):
         abort(409)
     if not row["due"] or row["due"] <= now():
         raise ValueError("Edit the draft to choose a future Lagos time.")
-    validate(row["caps"], row["asset"], row["options"])
+    direct = [
+        p for p in row["caps"] if p not in manual and automatic(p, account(c, p))
+    ]
+    validate(row["caps"], row["asset"], row["options"], direct)
     for p in row["caps"]:
         a = account(c, p)
+        if live and p in optional and a and p not in direct and p not in manual:
+            raise ValueError(
+                "Reconnect "
+                + names[p]
+                + " first, or disconnect it to use the manual handoff."
+            )
         if p == "x" and not configured(p):
             raise ValueError("X is disabled.")
         if live and p not in handoffs and (not a or not configured(p) or a["expires"] <= now()):
             raise ValueError("Connect " + names[p] + " first.")
         c.execute(
             "update jobs set target=?,next=?,state='scheduled' where post=? and p=?",
-            (a["uid"] if live and a else "simulation", row["due"], id, p),
+            (
+                (
+                    a["uid"]
+                    if a and p in direct and (live or p in optional)
+                    else "simulation"
+                ),
+                row["due"],
+                id,
+                p,
+            ),
         )
 
 

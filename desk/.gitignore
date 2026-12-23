@@ -14,6 +14,7 @@
 !mobile.py
 !run
 !desk@.service
+!install.sh
 !Caddyfile.example
 !templates/
 !templates/desk.html
@@ -53,7 +54,10 @@
 !static/*-poster.jpg
 !templates/updates.html
 !channels.py
+!backup.py
 !static/channels.css
+!static/compose.css
+!static/compose.js
 !templates/destinations.html
 !templates/channels.html
 !check_channels.py

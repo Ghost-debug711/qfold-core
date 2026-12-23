@@ -2,7 +2,6 @@ document.querySelector('#dismiss')?.addEventListener('click',e=>e.target.parentN
 for (const check of document.querySelectorAll('[name=to]')){
  const area=document.getElementById(check.value), text=area.querySelector('textarea')
  function update(){
-  area.hidden=!check.checked
   const length=['threads','x','yt'].includes(check.value)?new TextEncoder().encode(text.value).length:[...text.value].length
   const max={ig:2200,threads:500,x:280,tt:2200,sub:40000,med:40000,red:40000,yt:5000,fb:2200,li:3000,pin:500,tg:document.querySelector("#preview :is(video,img)")?1024:4096}[check.value]
   const counter=area.querySelector('output')
@@ -53,53 +52,21 @@ if(fileInput){
   const node=preview.querySelector('video,img')
   const sample=proof.querySelector('#sample')
   sample.replaceChildren()
-  if(node && key!=='x')sample.append(node.cloneNode(true))
+  if(node && key!=='x' && !document.querySelector('[name="'+key+'_title"]:is([name=red_title],[name=med_title])'))sample.append(node.cloneNode(true))
   const field=k=>document.querySelector('[name="'+k+'"]').value
   proof.querySelector('#extraProof').textContent=key==='yt'?[field('yt_title'),field('yt_visibility'),field('yt_audience')==='yes'?'Made for kids':field('yt_audience')==='no'?'General audience':'Choose audience'].join(' · '):key==='pin'?[field('pin_title'),'Board '+field('pin_board'),field('pin_link')].join(' · '):key==='li'?'Public profile':key==='fb'?'Facebook Page':key==='tg'?'Telegram channel':''
   proof.querySelector('p').textContent=document.querySelector('[name='+key+']').value||'No caption'
   const due=document.querySelector('[name=due]').value
-  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(['tt','sub','med','red'].includes(key)?' · Manual handoff':'')
+  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(document.querySelector('#'+key+' label[for] small')?' · Manual handoff':'')
  }
  choose.onchange=showProof
  const checks=[...document.querySelectorAll('[name=to]')]
  const review=document.querySelector('#review')
- // Reuse a caption only for selected destinations that are still blank.
- const selectedFields=()=>checks.filter(c=>c.checked&&!c.disabled)
-   .map(c=>document.getElementById('caption_'+c.value))
- const shortcuts=checks.map(c=>{
-  const field=document.getElementById('caption_'+c.value)
-  const button=document.createElement('button'),feedback=document.createElement('small')
-  button.className='fillCaptions'
-  button.type='button'
-  button.textContent='Copy to empty captions'
-  button.hidden=true
-  feedback.setAttribute('role','status')
-  field.after(button,feedback)
-  field.addEventListener('input',refreshShortcuts)
-  button.onclick=()=>{
-   const blanks=selectedFields().filter(f=>!f.value.trim())
-   if(!field.value.trim()||!blanks.length)return
-   for(const f of blanks){
-    f.value=field.value
-    f.dispatchEvent(new Event('input',{bubbles:true}))
-   }
-   feedback.textContent='Copied to '+blanks.length+' empty caption'+(blanks.length===1?'':'s')+'. Review each before saving.'
-  }
-  return {button,field,feedback}
- })
- function refreshShortcuts(){
-  const empty=selectedFields().some(f=>!f.value.trim())
-  for(const {button,field,feedback} of shortcuts){
-   button.hidden=!empty||!field.value.trim()
-   feedback.textContent=''
-  }
- }
  function destinations(){
-  refreshShortcuts()
   const enabled=checks.filter(el=>el.checked&&!el.disabled)
   document.querySelector('#count').textContent=enabled.length+' selected'
   review.disabled=!enabled.length
-  choose.replaceChildren(...enabled.map(el=>new Option(el.parentElement.textContent.trim(),el.value)))
+  choose.replaceChildren(...enabled.map(el=>new Option(el.parentElement.title,el.value)))
  }
  checks.forEach(el=>el.addEventListener('change',destinations))
  destinations()
@@ -164,7 +131,7 @@ if(fileInput){
    const match=(article.dataset.active==='no')===(filter==='past')&&
     [...article.querySelectorAll('.result')].some(({dataset:j})=>
      (!platform.value||j.platform===platform.value)&&
-     (!filter||filter==='past'||filter===j.state||(filter==='attention'&&['review','failed','manual','reconnect'].includes(j.state))))
+     (!filter||filter==='past'||filter===j.state||(filter==='attention'&&['review','failed','manual','reconnect','late'].includes(j.state))))
    if(match&&day)counts[day]=(counts[day]||0)+1
    article.hidden=!match||!!selected&&day!==selected
    if(!article.hidden)shown++

@@ -17,7 +17,7 @@ body[data-color] #leaf .fold,body[data-color] .sculpture stop:first-child{stop-c
 body[data-color] .sculpture stop:last-child{stop-color:var(--accent)}
 body[data-color] .chips label:has(:checked){box-shadow:inset 0 0 0 1px var(--orange)}
 body[data-layout=compact] main{gap:14px;margin-top:14px}
-body[data-layout=compact] main :is(.panel,.work,.board>div,#inbox .box){padding:14px;border-radius:14px}
+body[data-layout=compact] main :is(.panel,.work,.board>div,#inbox .box){padding:14px;border-radius:16px}
 body[data-layout=compact] main :is(label,.cap){margin-top:8px}
 body[data-layout=compact] .drop{min-height:106px}
 body[data-layout=compact] .drop svg{width:90px}
@@ -30,7 +30,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 .studioHeading,.studioTabs,.setting,#syncLine,.event,#toast,#crew,#layouts,#swatches{display:flex;align-items:center;gap:12px}
 .studioHeading,.setting,#syncLine{justify-content:space-between}
 .studioHeading{margin-bottom:20px}
-.studioTabs{background:var(--fog);border-radius:30px;padding:4px;gap:2px}
+.studioTabs{background:var(--fog);border-radius:32px;padding:4px;gap:2px}
 #inbox button{font:600 14px var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:24px;background:transparent;color:var(--ink);border:1px solid var(--line);transition:transform .22s,border-color .2s,background .2s}
 #inbox button:hover{border-color:var(--orange)}
 #inbox button:active{transform:scale(.96)}
@@ -40,7 +40,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 .studioGrid,.inGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .inGrid{grid-template-columns:minmax(260px, .72fr) minmax(0,1.35fr);align-items:start}
 #inbox .box{padding:clamp(18px,2.2vw,34px);min-width:0;background:var(--white);border:1px solid var(--line);border-radius:24px}
-.buddyArt{isolation:isolate;position:relative;border-radius:28px;padding:36px 5%;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;color:#fffbef;background:radial-gradient(ellipse at 74% 154%,var(--orange),transparent 54%),radial-gradient(at 100% -60%,color-mix(in srgb,var(--orange) 60%,#19152a),transparent 60%),#191923}
+.buddyArt{isolation:isolate;position:relative;border-radius:24px;padding:36px 5%;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;color:#fffbef;background:radial-gradient(ellipse at 74% 154%,var(--orange),transparent 54%),radial-gradient(at 100% -60%,color-mix(in srgb,var(--orange) 60%,#19152a),transparent 60%),#191923}
 .buddyArt:after,.buddyArt:before{content:'';position:absolute;z-index:-1;right:0;top:0;width:68%;height:36%;border:1px solid #ffffff2e;border-radius:50%;transform:translate(16%,102%) rotate(-15deg);box-shadow:0 0 0 18px #ffffff09,0 0 0 36px #ffffff09,0 0 0 54px #ffffff09}
 .buddyArt:after{transform:translate(12%,110%) rotate(12deg)}
 #inbox .buddyArt h2{font:800 clamp(34px,4.2vw,72px)/1.12 var(--display);letter-spacing:-.07em;margin:6px 0}
@@ -49,7 +49,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 #inbox .buddyArt [data-panel]{border:0;background:var(--orange);color:#15131d}
 #crew{gap:1.7vw}
 #inbox #crew button{display:flex;flex-direction:column;gap:12px;padding:0;border:0;color:white}
-#crew button>span:last-child{font-size:14px;border-radius:18px;padding:5px 16px;background:#100e1b75}
+#crew button>span:last-child{font-size:14px;border-radius:16px;padding:5px 16px;background:#100e1b75}
 #crew button:nth-child(2){translate:0 -12px}
 .mascot{width:43px;aspect-ratio:1;flex:none;display:inline-block;position:relative;isolation:isolate;--a:#ff6c27;--b:#ffdf79;--c:#751e38}
 #crew .mascot{width:clamp(97px,11vw,175px);filter:drop-shadow(0 14px 14px #16081c59)}
@@ -73,7 +73,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 #swatches i{display:block;width:clamp(28px,3.4vw,50px);aspect-ratio:1;border-radius:50%;background:var(--pick);box-shadow:inset 0 -5px 8px #281d3a14}
 #swatches button[aria-pressed=true] i,#layouts button[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
 #layouts i{display:flex;align-items:stretch;gap:4px;width:100%;max-width:105px;height:50px;border-radius:8px;background:var(--fog);padding:7px}
-#layouts i b{flex:1;background:var(--orange);border-radius:3px}
+#layouts i b{flex:1;background:var(--orange);border-radius:4px}
 #layouts i b+b{background:var(--sub);opacity:.33}
 #layouts .open b:last-child,#layouts .focus b+b{display:none}
 #layouts .focus b{margin-inline:18%}
@@ -81,7 +81,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 #inbox #motion[aria-checked=true]{background:var(--orange)}
 #motion i{background:#242233;width:22px;height:22px;border-radius:50%;transition:translate .2s}
 #motion[aria-checked=true] i{translate:22px}
-#routing .setting,.event,#style .box .setting{border-top:1px solid var(--line);padding:14px 0;font-size:15px}
+#routing .setting,.event,#style .box .setting{border-top:1px solid var(--line);padding:14px 0;font-size:16px}
 #routing strong{flex:1}
 .event small,#inbox .setting .appearance,#inbox #feed small{margin:0;display:block}
 #inbox .setting .appearance{display:flex}
@@ -100,7 +100,7 @@ body[data-layout=focus][data-tab=composer] #queue,body[data-layout=focus][data-t
 .received{background:var(--fog)}
 #timeline .mine{margin-left:auto;border-radius:18px 18px 3px 18px}
 #timeline small{display:block}
-#answer{padding:14px;margin:10px 0;border-radius:14px;resize:vertical}
+#answer{padding:14px;margin:10px 0;border-radius:16px;resize:vertical}
 #inbox #savePhrase,#inbox #dictate{border:0;padding-inline:0;color:var(--rust)}
 .phrases{display:flex;gap:6px;flex-wrap:wrap}
 .phrases>div{display:flex;max-width:100%;margin-top:8px;background:var(--fog);border-radius:20px}
@@ -135,7 +135,7 @@ body[data-motion=quiet] :is(header,main) *{animation:none!important;transition:n
  #crew .mascot{width:min(25vw,120px)}
  #crew .Bloom .halo{font-size:min(3.5vw,16.8px)}
  #crew button>span:last-child{padding:4px 10px}
- #inbox .buddyArt p{font-size:15px}
+ #inbox .buddyArt p{font-size:16px}
  #swatches,#layouts{gap:4px}
  #inbox #swatches button{font-size:12px}
  #story:not(.guided) .storytop:has(.inPreview) #skip{display:none}
@@ -143,12 +143,12 @@ body[data-motion=quiet] :is(header,main) *{animation:none!important;transition:n
  #story.guided .inPreview{display:none}
 }
 @media(max-width:420px){
- nav a{font-size:10px}
+ nav a{font-size:12px}
  #inbox .setting{gap:6px}
  #inbox .setting strong{font-size:14px}
  #inbox .box{padding:15px}
  #inbox .studioTabs button{font-size:13px}
- #inbox #swatches button{font-size:11px}
+ #inbox #swatches button{font-size:12px}
  .personal{font-size:12px}
 }
 #toast{pointer-events:none}

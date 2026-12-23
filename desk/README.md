@@ -20,7 +20,7 @@ python3 -m venv .venv
 
 Set a new passphrase when prompted. Open http://127.0.0.1:8000 exactly. Use the foreground web process and a separate terminal for the worker if preferred. Stop the worker too when finished. init.py exclusively creates the private, shell-sourced .env with a salted owner hash and independent keys. Never source an untrusted file. Quote provider secrets with single quotes. Never commit secrets or state. The Git allow-list intentionally ignores unrecognized files.
 
-Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Enter separate captions or choose **Copy to empty captions** below a filled one. Only selected, empty fields get a copy. Use a **Tomorrow in Lagos** shortcut or pick a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
+Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Write once under **All channels**, then open a channel's tab to give it its own caption. A red dot marks a channel that still needs something, and the preview updates as you type. Use a **Tomorrow in Lagos** shortcut or pick a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
 
 ## Local verification
 
@@ -36,6 +36,50 @@ The last test requires system Chromium named chromium, available loopback port 1
           → ready → sending → linking (remote ID saved) → published sim-1
 
 ## Deployment on an owner-controlled server
+
+### Install script
+
+On a new Ubuntu 24.04 server, point your domain's DNS A record at the server's IP address and allow inbound ports 80 and 443. Then run:
+
+```sh
+git clone https://github.com/Ghost-debug711/qfold-core.git
+sudo bash qfold-core/desk/install.sh qfold.example.com
+```
+
+It installs the packages, asks for a sign-in passphrase, sets up HTTPS with Caddy and starts the website and worker, which also start after a reboot. It begins in dry run. To update, back up `/opt/desk/state` and `/opt/desk/.env`, run `git pull` and run the script again. It keeps your posts, accounts, keys and mode.
+
+**Go live** only when you are ready to publish to real accounts, then save your provider settings in Accounts:
+
+```sh
+sudo sed -i 's/^PUBLISH=.*/PUBLISH=live/' /opt/desk/.env
+sudo systemctl restart desk@web desk@worker
+```
+
+To stop publishing, run `sudo systemctl stop desk@worker`. Posts up to 30 minutes late go out when it starts again. Later ones are held as **Missed its time** in Planner, where you choose **Post now**, **Reschedule** or **Cancel**. Posts you finish by hand still show their reminder. The website shows a warning when the worker has been silent for two minutes.
+
+### Back up to Supabase
+
+In **Accounts → Backup → Set up**, enter a Supabase project URL and its secret key. The worker then saves an encrypted copy of the database every day to a private `qfold-backups` bucket: seven daily copies and one per month. It refuses to use a public bucket. Photos and videos are not included, and the free plan's 50 MB file limit applies.
+
+Store `/opt/desk/.env` in a password manager. A backup cannot be opened without its TOKEN_KEY.
+
+To restore, put the same `.env` back, install QFold, download a file from the bucket to `/opt/desk/state/restore.qfold` and run:
+
+```sh
+sudo systemctl stop desk@web desk@worker
+sudo chown desk: /opt/desk/state/restore.qfold
+sudo -u desk /opt/desk/run restore state/restore.qfold state/restored.db
+sudo -u desk mkdir -p /opt/desk/state/old
+sudo -u desk sh -c 'mv /opt/desk/state/live/desk.db* /opt/desk/state/old/'
+sudo -u desk mv /opt/desk/state/restored.db /opt/desk/state/live/desk.db
+sudo systemctl start desk@web desk@worker
+```
+
+Use `dry` instead of `live` for a dry-run backup. Restored posts never publish by themselves: unfinished ones return to draft or need review, because they may have gone out after the backup. Agent keys are removed.
+
+### Manual steps
+
+The script covers steps 1 to 3 below.
 
 Use a dedicated always-on Linux machine with persistent local disk, working clock synchronization, Python 3.12, FFmpeg, systemd and an HTTPS reverse proxy. This is a single-host setup. Do not use ephemeral functions, a sleeping development workspace or SQLite over a shared network filesystem. No deployment was changed. The separate worker was tested locally, including after closing the browser. The production host and TLS configuration still need verification.
 
@@ -57,7 +101,13 @@ No scheduler subscription. Costs are the existing host, domain, storage, backups
 
 ## Connections
 
-Only enable accounts you own. OAuth state is single-use for ten minutes and bound to the browser session. Tokens are encrypted with Fernet. Losing TOKEN_KEY requires reconnection. Disconnect deletes the local grant, not the provider's own authorization. Revoke it in the provider's connected apps settings too. Reconnecting the same profile resumes blocked jobs, including overdue ones. A different profile cannot take over a scheduled job. Meta tokens are exchanged for long-lived grants. The live worker checks for renewal every six hours within ten days of expiry. Expired or revoked access requires reconnecting. X deliberately requests no offline access.
+Only enable accounts you own. OAuth state is single-use for ten minutes and bound to the browser session. Tokens are encrypted with Fernet. Losing TOKEN_KEY requires reconnection. Disconnect deletes the local grant, not the provider's own authorization. Revoke it in the provider's connected apps settings too. Reconnecting the same profile resumes blocked jobs, including overdue ones. A different profile cannot take over a scheduled job. Meta tokens are exchanged for long-lived grants. The live worker checks for renewal every six hours within ten days of expiry. Expired or revoked access requires reconnecting. X access lasts about two hours and is renewed by the live worker.
+
+### Save provider settings in Accounts
+
+Open **Accounts → Set up** on a channel, register the redirect address shown, enter the provider's ID and secret and choose **Save and connect**. No file edit or restart is needed. Values are encrypted with TOKEN_KEY in the database for the current mode and are never shown again. Dry and live keep separate settings, so enter them after switching to live. A saved value overrides the same name in `.env`, which still works. Wherever a guide below says to set a server variable and restart, you can use this form instead. ORIGIN, PUBLISH, COMMENTS and the alert settings remain server settings.
+
+You need a developer app for each provider, and some require review before public posting.
 
 ### Instagram with Instagram Login
 
@@ -78,9 +128,9 @@ Only enable accounts you own. OAuth state is single-use for ten minutes and boun
 
 ### X and TikTok
 
-X is disabled. After separate cost approval only, open the X Developer Console → app → User authentication settings → OAuth 2.0 → Web App (confidential), enable read/write, add the website origin and ORIGIN/callback/x. Set X_ID and X_SECRET to the OAuth 2 client ID and secret and X_ENABLED=yes, restart and choose Connect. PKCE uses tweet.read, tweet.write and users.read. Text-only POST /2/tweets. Shared media is omitted for X. Reconnect when the short-lived grant expires. Never assume Connect is free because it reads the current user. [Pricing](https://docs.x.com/x-api/getting-started/pricing) lists USD 0.015 per create, 0.200 with a URL and 0.010 per standard user read at review time. Check console rates and spending controls before enabling. No automatic credit purchase. [OAuth](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code) · [Posting](https://docs.x.com/x-api/posts/create-post)
+X is disabled. After separate cost approval only, open the X Developer Console → app → User authentication settings → OAuth 2.0 → Web App (confidential), enable read/write, add the website origin and ORIGIN/callback/x. Set X_ID and X_SECRET to the OAuth 2 client ID and secret and X_ENABLED=yes, restart and choose Connect. PKCE uses tweet.read, tweet.write and users.read and offline.access. Text-only POST /2/tweets. Shared media is omitted for X. The worker renews access automatically using offline.access. A profile connected before this was added must reconnect once. Never assume Connect is free because it reads the current user. [Pricing](https://docs.x.com/x-api/getting-started/pricing) lists USD 0.015 per create, 0.200 with a URL and 0.010 per standard user read at review time. Check console rates and spending controls before enabling. No automatic credit purchase. [OAuth](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code) · [Posting](https://docs.x.com/x-api/posts/create-post)
 
-TikTok requires no credentials. At the due time open Ready to post in TikTok, copy the caption, download the prepared MP4, post in TikTok and confirm manually with an optional HTTPS link. No direct posting or automatic success. [Direct Post guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines/)
+TikTok posts automatically once connected. In TikTok for Developers create an app, add Login Kit and the [Content Posting API](https://developers.tiktok.com/doc/content-posting-api-get-started/) with Direct Post, and register ORIGIN/callback/tt. TikTok requires an HTTPS address. Save the client key as `TT_ID` and the client secret as `TT_SECRET`, then connect. Until TikTok audits the app, posts are limited to **Only me** on a private account. Each post needs an audience and promotion choice. Without a connection, TikTok stays a manual handoff: copy the caption, download the MP4, post it and confirm. An agent can only prepare the manual handoff, even when direct posting is connected. [Direct Post guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines/)
 
 ### Five additional publishing connections
 
@@ -98,11 +148,15 @@ Use the following steps for each desired connection after the deployment checks 
 
 **Private Telegram alerts** are a separate, optional service setting. Start a private conversation with the bot, send /start and verify your own positive private chat ID from a trusted bot update. Set `TG_OWNER_CHAT` to that ID and `TG_ALERTS=yes` on the server. Alerts require live mode. Assign or mute each category in the dashboard. Only generic event text and the assigned character name are forwarded. The worker skips historical events at startup and attempts each new alert once. Check the in-app history after downtime. Disconnecting a publishing channel leaves alerts enabled until you disable the environment setting and restart.
 
-**Delivery and cost.** The selected Lagos time starts upload or handoff. Transcoding and provider queues add latency. The five extra connectors use 15-minute fenced leases, persist encrypted upload progress and can wait an hour for processing. Ambiguous YouTube uploads use a resumable status query and Facebook Reels check the publishing phase. Other uncertain sends stop for review. Check the profile before creating another draft. Google and Pinterest refresh when granted refresh tokens. Testing grants may expire quickly. Reconnect expired or revoked access in Accounts. No new paid service is required by the code. Allow for hosting, storage, bandwidth, provider quotas and any permissions review. Large multipart uploads can consume several times the file size in memory.
+**Delivery and cost.** The selected Lagos time starts upload or handoff. Transcoding and provider queues add latency. The five extra connectors use 15-minute fenced leases, persist encrypted upload progress and can wait an hour for processing. Ambiguous YouTube uploads use a resumable status query and Facebook Reels check the publishing phase. Other uncertain sends stop for review. Check the profile before creating another draft. Google, Pinterest, TikTok and Reddit refresh when granted refresh tokens. Testing grants may expire quickly. Reconnect expired or revoked access in Accounts. No new paid service is required by the code. Allow for hosting, storage, bandwidth, provider quotas and any permissions review. Large multipart uploads can consume several times the file size in memory.
 
-### Substack, Medium and Reddit
+### Reddit, Medium and Substack
 
-Schedule a manual reminder with draft text and optional media. At the due time open Planner, copy the text, download any asset and finish in the provider’s own editor. Check formatting, visibility and community rules there. Confirm manually with an optional HTTPS link. QFold records no automatic success and makes no API calls for these destinations. No supported Substack publishing API was verified. [Medium’s API](https://github.com/Medium/medium-api-docs) is unsupported. [Reddit requires explicit approval](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) for API access.
+**Reddit** publishes text posts once connected. [Reddit requires approval](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) for API access. After approval create a web app with `ORIGIN/callback/red`, save `RED_ID` and `RED_SECRET`, and connect. Each post needs a community and a title. Shared media is not sent. Follow the community's rules.
+
+**Medium** publishes Markdown text if your account already has an integration token (`MED_TOKEN`). Medium no longer issues new ones and its [API](https://github.com/Medium/medium-api-docs) is unsupported.
+
+**Substack** has no official publishing API and is always a manual handoff. Reddit and Medium also use the handoff until connected: at the due time open Planner, copy the text, publish in the provider's own editor and confirm with an optional HTTPS link.
 
 ## Validation and delivery behaviour
 
@@ -163,7 +217,7 @@ Run `.venv/bin/python preview.py` from the project directory to regenerate the s
 
 ## Personalize and manage conversations
 
-Open Inbox → Personalize or use the shortcut in Overview. Choose Sunset, Iris, Lagoon, Lime, Rose or Sky. Roomy is the original split desktop view. Compact reduces spacing and Focus separates Compose and Planner. Switch off workspace motion to remove animated controls. System, Light and Dark stay per browser. The signed-in preferences, saved phrases and alert assignments are stored in the owner's SQLite database. The standalone preview at `#inbox/style` uses example comments and browser storage only. Avoid entering private text in the demo.
+Open Inbox → Personalize or use the shortcut in Overview. Choose Sunset, Iris, Lagoon, Lime, Rose or Sky. Roomy shows a live preview beside the composer. Compact reduces spacing and No preview hides the live preview. Switch off workspace motion to remove animated controls. System, Light and Dark stay per browser. The signed-in preferences, saved phrases and alert assignments are stored in the owner's SQLite database. The standalone preview at `#inbox/style` uses example comments and browser storage only. Avoid entering private text in the demo.
 
 Under Alerts, assign Pip, Orbit, Bloom or Off for new comments, agent activity, successful deliveries, issues and TikTok handoffs. Tap a character for a sample alert. These are in-app notifications. While the workspace is open, the latest new enabled alert appears on refresh every 25 seconds. Recent history is limited to 80 events before filtering. This does not enable push, change MCP permissions or send messages to an external agent.
 

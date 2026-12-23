@@ -111,7 +111,7 @@
   }
  }
  options('color','swatches',{peach:'Sunset',iris:'Iris',sea:'Lagoon',lime:'Lime',rose:'Rose',sky:'Sky'})
- options('layout','layouts',{open:'Roomy',compact:'Compact',focus:'Focus'})
+ options('layout','layouts',{open:'Roomy',compact:'Compact',focus:'No preview'})
  by('motion').onclick=()=>{prefs.motion=prefs.motion==='full'?'quiet':'full';save()}
  function settings(){
   const box=by('routing')

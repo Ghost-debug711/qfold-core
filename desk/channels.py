@@ -8,6 +8,10 @@ from providers import Fault, callback
 
 YT = "https://www.googleapis.com/youtube/v3"
 PIN = "https://api.pinterest.com/v5"
+TT = "https://open.tiktokapis.com/v2"
+RED = "https://oauth.reddit.com"
+MED = "https://api.medium.com/v1"
+AGENT = {"User-Agent": "web:qfold-core:v0.2 (self-hosted scheduler)"}
 LI = "https://api.linkedin.com/rest"
 GOOGLE = "https://oauth2.googleapis.com/token"
 SCOPES = {
@@ -15,6 +19,8 @@ SCOPES = {
     "fb": "pages_show_list,pages_read_engagement,pages_manage_posts",
     "li": "openid profile w_member_social",
     "pin": "user_accounts:read,boards:read,boards:write,pins:read,pins:write",
+    "tt": "user.info.basic,video.publish",
+    "red": "identity submit",
 }
 
 
@@ -28,6 +34,8 @@ def authorization(p, state):
         "fb": "https://www.facebook.com/" + env.get("FB_VERSION", "") + "/dialog/oauth",
         "li": "https://www.linkedin.com/oauth/v2/authorization",
         "pin": "https://www.pinterest.com/oauth/",
+        "tt": "https://www.tiktok.com/v2/auth/authorize/",
+        "red": "https://www.reddit.com/api/v1/authorize",
     }[p]
     args = dict(
         client_id=env[p.upper() + "_ID"],
@@ -38,7 +46,21 @@ def authorization(p, state):
     )
     if p == "yt":
         args.update(access_type="offline", prompt="consent")
+    if p == "tt":
+        args["client_key"] = args.pop("client_id")
+    if p == "red":
+        args["duration"] = "permanent"
     return address + "?" + urlencode(args)
+
+
+TIKTOK_ERRORS = {
+    "unaudited_client_can_only_post_to_private_accounts": "TikTok has not audited this app yet. Set the TikTok account to private and post as Only me.",
+    "privacy_level_option_mismatch": "This TikTok account does not allow that visibility.",
+    "scope_not_authorized": "Reconnect TikTok and allow video publishing.",
+    "spam_risk_too_many_posts": "TikTok's daily posting limit is reached.",
+    "spam_risk_user_banned_from_posting": "TikTok has blocked this account from posting.",
+    "reached_active_user_cap": "This TikTok app has reached its daily user limit.",
+}
 
 
 def http(method, address, token=None, headers=None, raw=False, **kwargs):
@@ -65,14 +87,18 @@ def http(method, address, token=None, headers=None, raw=False, **kwargs):
     code = response.status_code
     error = payload.get("error", {})
     reason = error.get("code") if isinstance(error, dict) else None
-    if code == 429 or reason in (4, 17, 32, 613):
+    if reason == "ok":  # TikTok sends an error object with every success.
+        error = reason = None
+    if reason in TIKTOK_ERRORS:
+        raise Fault(TIKTOK_ERRORS[reason])
+    if code == 429 or reason in (4, 17, 32, 613, "rate_limit_exceeded"):
         delay = response.headers.get("Retry-After") or (
             payload.get("parameters") or {}
         ).get("retry_after", 60)
         raise Fault("Rate limit", int(delay) if str(delay).isdigit() else 300)
     if code >= 500 or code == 408:
         raise Fault("Temporary provider error", 45, True)
-    if code == 401 or reason == 190 or error == "invalid_grant":
+    if code == 401 or reason in (190, "access_token_invalid") or error == "invalid_grant":
         raise Fault("Access expired. Reconnect in Accounts.", expired=True)
     if code == 403:
         raise Fault("Check account permissions, app access and quota.")
@@ -86,6 +112,20 @@ def grant(p, values):
     secret = env[p.upper() + "_SECRET"]
     if p == "pin":
         return http("POST", PIN + "/oauth/token", auth=(ident, secret), data=values)
+    if p == "red":
+        return http(
+            "POST",
+            "https://www.reddit.com/api/v1/access_token",
+            auth=(ident, secret),
+            data=values,
+            headers=AGENT,
+        )
+    if p == "tt":
+        return http(
+            "POST",
+            TT + "/oauth/token/",
+            data=dict(values, client_key=ident, client_secret=secret),
+        )
     args = dict(values, client_id=ident, client_secret=secret)
     if p == "fb":
         args.pop("grant_type")
@@ -121,7 +161,18 @@ def telegram(token, method, **kwargs):
     )["result"]
 
 
+def creator(token):
+    """Current TikTok posting rules for the connected account."""
+    return http("POST", TT + "/post/publish/creator_info/query/", token, json={})[
+        "data"
+    ]
+
+
 def connect(p, code=None):
+    if p == "med":
+        token = env["MED_TOKEN"]
+        me = http("GET", MED + "/me", token)["data"]
+        return p, me["id"], me["username"], pack({"access": token}), 4102444800
     if p == "tg":
         token = env["TG_BOT_TOKEN"]
         bot = telegram(token, "getMe")
@@ -145,6 +196,7 @@ def connect(p, code=None):
     )
     token = result["access_token"]
     ttl = int(result.get("expires_in", 3600))
+    public = None
     if p == "yt":
         channel = http(
             "GET", YT + "/channels", token, params={"part": "snippet", "mine": "true"}
@@ -164,6 +216,14 @@ def connect(p, code=None):
     elif p == "li":
         person = http("GET", "https://api.linkedin.com/v2/userinfo", token)
         uid, name = person["sub"], person["name"]
+    elif p == "tt":
+        if "video.publish" not in result.get("scope", "").split(","):
+            raise Fault("Reconnect TikTok and allow video publishing.")
+        uid, name = result["open_id"], creator(token)["creator_username"]
+        public = name
+    elif p == "red":
+        person = http("GET", RED + "/api/v1/me", token, headers=AGENT)
+        uid, name = person["id"], person["name"]
     else:
         profile = http("GET", PIN + "/user_account", token)
         uid, name = profile["id"], profile["username"]
@@ -171,9 +231,18 @@ def connect(p, code=None):
         p,
         str(uid),
         name,
-        pack({"access": token, "renew": result.get("refresh_token")}),
+        pack(
+            {
+                "access": token,
+                "renew": result.get("refresh_token"),
+                "public": public,
+            }
+        ),
         now() + ttl,
     )
+
+
+RENEWABLE = ("yt", "pin", "tt", "red")
 
 
 def credentials(p, target):
@@ -183,7 +252,7 @@ def credentials(p, target):
         raise Fault("Reconnect the original account.", expired=True)
     data = unpack(a["token"])
     if a["expires"] <= now() + 120:
-        if p not in ("yt", "pin") or not data.get("renew"):
+        if p not in RENEWABLE or not data.get("renew"):
             raise Fault("Access expired. Reconnect this profile.", expired=True)
         result = grant(p, dict(grant_type="refresh_token", refresh_token=data["renew"]))
         data.update(
@@ -208,8 +277,14 @@ def form_options(f, caps):
     fields = {
         "yt": ["yt_title", "yt_visibility", "yt_audience"],
         "pin": ["pin_title", "pin_board", "pin_link"],
+        "tt": ["tt_privacy", "tt_disclosure", "tt_comment", "tt_duet", "tt_stitch"],
+        "red": ["red_community", "red_title"],
+        "med": ["med_title", "med_visibility"],
     }
-    return {k: f.get(k, "").strip() for p in caps for k in fields.get(p, [])}
+    chosen = {k: f.get(k, "").strip() for p in caps for k in fields.get(p, [])}
+    if "red_community" in chosen:
+        chosen["red_community"] = re.sub(r"^/?r/", "", chosen["red_community"])
+    return chosen
 
 
 def upload_address(address, domains):
@@ -227,10 +302,55 @@ def li_headers():
     return {"LinkedIn-Version": env["LI_VERSION"], "X-Restli-Protocol-Version": "2.0.0"}
 
 
+def tiktok_chunks(size):
+    """One request up to 64 MB. Otherwise 32 MB parts, the last taking the rest."""
+    if size <= 64000000:
+        return size, 1
+    return 32000000, size // 32000000
+
+
 def prepare_upload(j, opt, t):
     p = j["p"]
     path = root / j["asset"]
     size = path.stat().st_size
+    if p == "tt":
+        info = creator(t)
+        if opt["tt_privacy"] not in info["privacy_level_options"]:
+            raise Fault(TIKTOK_ERRORS["privacy_level_option_mismatch"])
+        from validation import inspect
+
+        limit = info.get("max_video_post_duration_sec", 600)
+        if inspect(j["asset"])[1] > limit:
+            raise Fault(f"This TikTok account allows videos up to {limit} seconds.")
+        chunk, count = tiktok_chunks(size)
+        r = http(
+            "POST",
+            TT + "/post/publish/video/init/",
+            t,
+            json={
+                "post_info": {
+                    "title": j["caption"],
+                    "privacy_level": opt["tt_privacy"],
+                    "disable_comment": opt.get("tt_comment") != "yes",
+                    "disable_duet": opt.get("tt_duet") != "yes",
+                    "disable_stitch": opt.get("tt_stitch") != "yes",
+                    "brand_organic_toggle": opt["tt_disclosure"] == "own",
+                    "brand_content_toggle": opt["tt_disclosure"] == "paid",
+                },
+                "source_info": {
+                    "source": "FILE_UPLOAD",
+                    "video_size": size,
+                    "chunk_size": chunk,
+                    "total_chunk_count": count,
+                },
+            },
+        )["data"]
+        # TikTok publishes once the last byte arrives, so publish() does the upload.
+        return dict(
+            url=upload_address(r["upload_url"], ["tiktokapis.com"]),
+            id=r["publish_id"],
+            step="ready",
+        )
     if p == "yt":
         r = http(
             "POST",
@@ -392,6 +512,55 @@ def publish(j, opt, data, creds):
     text = j["caption"]
     kind = media(j["asset"])
     path = root / j["asset"]
+    if p == "tt":
+        size = path.stat().st_size
+        chunk, count = tiktok_chunks(size)
+        with path.open("rb") as f:
+            for n in range(count):
+                start = n * chunk
+                end = size if n == count - 1 else start + chunk
+                http(
+                    "PUT",
+                    data["url"],
+                    headers={
+                        "Content-Type": "video/mp4",
+                        "Content-Range": f"bytes {start}-{end - 1}/{size}",
+                    },
+                    data=f.read(end - start),
+                )
+        return data["id"]
+    if p == "red":
+        r = http(
+            "POST",
+            RED + "/api/submit",
+            t,
+            headers=AGENT,
+            data={
+                "api_type": "json",
+                "kind": "self",
+                "sr": opt["red_community"],
+                "title": opt["red_title"],
+                "text": text,
+            },
+        )["json"]
+        if r.get("errors"):
+            reason = r["errors"][0]
+            if reason[0] == "RATELIMIT":
+                raise Fault("Rate limit", 600)
+            raise Fault("Reddit declined the post: " + str(reason[1])[:200])
+        return r["data"]["id"]
+    if p == "med":
+        return http(
+            "POST",
+            MED + "/users/" + quote(j["target"], safe="") + "/posts",
+            t,
+            json={
+                "title": opt["med_title"],
+                "contentFormat": "markdown",
+                "content": "# " + opt["med_title"] + "\n\n" + text,
+                "publishStatus": opt["med_visibility"],
+            },
+        )["data"]["id"]
     if p == "yt":
         with path.open("rb") as f:
             v = http(
@@ -479,8 +648,20 @@ def publish(j, opt, data, creds):
     return str(r["message_id"])
 
 
+def tiktok_status(publish_id, token):
+    return http(
+        "POST",
+        TT + "/post/publish/status/fetch/",
+        token,
+        json={"publish_id": publish_id},
+    )["data"]
+
+
 def reconcile(j, data, t):
     p = j["p"]
+    if p == "tt" and data.get("id"):
+        # verify() follows this ID. Never upload again after an ambiguous response.
+        return data["id"]
     if p == "yt":
         # A status probe has no video content. Never re-upload after an ambiguous PUT.
         total = (root / j["asset"]).stat().st_size
@@ -504,6 +685,23 @@ def verify(j, creds):
     p = j["p"]
     identifier = j["remote"]
     token = creds["access"]
+    if p == "tt":
+        r = tiktok_status(identifier, token)
+        if r["status"] == "FAILED":
+            raise Fault(
+                "TikTok could not publish: " + str(r.get("fail_reason", "unknown"))[:80]
+            )
+        if r["status"] != "PUBLISH_COMPLETE":
+            return None
+        # TikTok's API spells this field "publicaly". Private posts have no public ID.
+        ids = r.get("publicaly_available_post_id") or []
+        if ids and creds.get("public"):
+            return f"https://www.tiktok.com/@{creds['public']}/video/{ids[0]}"
+        return ""
+    if p == "red":
+        return "https://www.reddit.com/comments/" + identifier + "/"
+    if p == "med":
+        return "https://medium.com/p/" + identifier
     if p == "yt":
         items = http(
             "GET", YT + "/videos", token, params={"part": "status", "id": identifier}
@@ -594,7 +792,7 @@ def run(j, save):
             )
         if not data:
             kind = media(j["asset"])
-            if p == "tg" or kind == "TEXT" or (p in ("fb", "pin") and kind == "IMAGE"):
+            if p in ("tg", "red", "med") or kind == "TEXT" or (p in ("fb", "pin") and kind == "IMAGE"):
                 return save(j, "ready")
             data = prepare_upload(j, opt, token)
         elif data["step"] == "upload":
@@ -665,7 +863,7 @@ def run(j, save):
 def renew():
     if not live:
         return
-    for p in ("yt", "pin"):
+    for p in RENEWABLE:
         with db() as c:
             a = account(c, p)
         if a and a["expires"] and a["expires"] <= now() + 120:
